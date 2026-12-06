@@ -43,7 +43,7 @@ https://github.com/Thirumurugan-12/invoicelens
 https://invoicelens-938768536921.asia-south1.run.app
 
 ## Demo video link
-(record — see script below)
+https://youtu.be/B_yJa_ms6qs
 
 ## Solution deck
 `deck/InvoiceLens_CyberForge.pdf` (≤ 5 MB)

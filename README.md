@@ -2,7 +2,7 @@
 
 **Innodata AI Hackathon 2026 · Challenge 02: Visual Task Factory**
 
-**Live demo:** https://invoicelens-938768536921.asia-south1.run.app (Google Cloud Run; every dataset and saved Muse Spark / Gemini run is browsable, live model calls are disabled on the public copy)
+**Demo video:** https://youtu.be/B_yJa_ms6qs · **Live demo:** https://invoicelens-938768536921.asia-south1.run.app (Google Cloud Run; every dataset and saved Muse Spark / Gemini run is browsable, live model calls are disabled on the public copy)
 
 > Can a vision model be trusted with an Indian GST invoice?
 
