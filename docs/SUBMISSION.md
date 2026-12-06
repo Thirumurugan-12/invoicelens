@@ -39,6 +39,9 @@ Also included: a GSTIN checker, a React dashboard and Docker deployment.
 ## GitHub public repository link
 https://github.com/Thirumurugan-12/invoicelens
 
+## Live demo
+https://invoicelens-938768536921.asia-south1.run.app
+
 ## Demo video link
 (record — see script below)
 

@@ -1,0 +1,23 @@
+# Cloud Run frontend: serves the SPA and proxies /api/ to the API service.
+# ${PORT}, ${BACKEND_URL} and ${BACKEND_HOST} are filled by the nginx image's envsubst.
+server {
+  listen ${PORT};
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+  client_max_body_size 20m;
+
+  location /api/ {
+    proxy_pass ${BACKEND_URL};
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_set_header Host ${BACKEND_HOST};
+    proxy_read_timeout 600s;
+    proxy_send_timeout 600s;
+  }
+  location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+  location /fonts/  { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+  location / { try_files $uri $uri/ /index.html; }
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+}

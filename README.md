@@ -2,6 +2,8 @@
 
 **Innodata AI Hackathon 2026 · Challenge 02: Visual Task Factory**
 
+**Live demo:** https://invoicelens-938768536921.asia-south1.run.app (Google Cloud Run; every dataset and saved Muse Spark / Gemini run is browsable, live model calls are disabled on the public copy)
+
 > Can a vision model be trusted with an Indian GST invoice?
 
 Accounts-payable teams across India claim GST input-tax credit off scanned and photographed invoices,
@@ -127,6 +129,14 @@ docker compose up --build
 
 On first start the backend builds a demo dataset (seed 42) and runs the oracle, blind and mock baselines so the
 dashboard has data immediately.
+
+### Deploy to Google Cloud Run
+
+`deploy/cloudrun/deploy.sh` builds both images with Cloud Build and deploys two services: the API (with the local Docker volume's datasets and runs baked in) and the dashboard (nginx proxying `/api/` to the API). No API keys are baked into either image.
+
+```bash
+PROJECT=<gcp-project> REGION=asia-south1 deploy/cloudrun/deploy.sh
+```
 
 ## Local development
 
