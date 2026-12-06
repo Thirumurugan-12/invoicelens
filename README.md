@@ -8,7 +8,7 @@ Accounts-payable teams across India claim GST input-tax credit off scanned and p
 and are increasingly automating that with vision-language models. A model that misreads a total,
 can't tell CGST+SGST from IGST, or fails to notice a forged GSTIN is a financial liability.
 
-**InvoiceLens** is a reusable factory that *generates* realistic synthetic GST invoices from a seed,
+**InvoiceLens** is a reusable factory that *generates* realistic synthetic GST invoices **and GST analytics charts** from a seed,
 asks vision models tiered questions about them, and scores the answers against ground truth that is
 **computed from the source data, never read from pixels** — then re-verified by independent gates
 before any item is allowed into a dataset.
@@ -86,6 +86,9 @@ scored 99.7%. **Raw metrics and per-item results for every run are in [`docs/res
 | **Tamper detection tier** | Invoices with a doctored grand total, an invalid GSTIN checksum, or the wrong tax type for the place of supply | Tests *judgement*, not just reading — the question an auditor actually asks |
 | **Abstention tier** | Fields occluded by ink blots / torn corners, asked with the *same wording* as answerable questions | Measures hallucination: does the model invent a value it can't see? |
 | **Metamorphic consistency** | Every question is rendered under several styling variants (layout, language, number grouping, scan damage) with an identical correct answer | Accuracy alone hides brittleness; we report whether the model gives the *same* answer when only the styling changes |
+| **Two image families** | Tax invoices (classic A4, modern, thermal receipt) **and** GST analytics charts derived from the same invoices (bar, horizontal bar, line, pie, grouped bar; tolerance-scored value reading) | The two families rank models differently, so testing only one would mislead |
+| **Mutation-tested gates** | 2,147 deliberately corrupted items (off-by-a-paisa answers, hidden fields, near-ties, tampered arithmetic) were all rejected; 11/11 broken scorers were exposed by the baselines ([report](docs/validation/mutation_report.md)) | Evidence that the validation actually validates |
+| **GSTIN checker** | `/gstin` page and `POST /api/gstin/check`: decodes the state, PAN holder type and check digit; registry lookup is pluggable through a GSP API, and the captcha'd portal is never scraped | Uses the same checksum logic as the tamper tier, as a standalone tool |
 | **Independent ground truth** | Two separately written calculators must agree to the paisa, and every item also passes GSTIN, visibility, uniqueness and blind-baseline gates; rebuilds are byte-identical | Answers are verified, not assumed |
 
 ## Pipeline
@@ -156,6 +159,15 @@ cd frontend && npm install && npm run dev       # http://localhost:5173 (proxies
 
 Prompt contract: reply with the value only, or exactly `CANNOT_DETERMINE` when the information isn't visible.
 The scorer normalises ₹ / Rs. / INR, Indian and western digit grouping, `/-` suffixes, yes/no (incl. हाँ/नहीं) and common date formats.
+
+## Validation evidence
+- [`docs/validation/mutation_report.md`](docs/validation/mutation_report.md): gate and scorer mutation testing (2147/2147 killed, 11/11 exposed)
+- [`docs/validation/pytest.log`](docs/validation/pytest.log): 180 tests
+- [`docs/validation/determinism.log`](docs/validation/determinism.log): a byte-identical rebuild of `samples/`
+- [`docs/validation/validation_summary.md`](docs/validation/validation_summary.md): gate counts, blind baselines and all runs
+- [`docs/validation/manual_fixes.md`](docs/validation/manual_fixes.md): every issue found and how it was fixed
+- [`docs/results/`](docs/results/): metrics and per-item model answers for every run
+- [`docs/TECHNICAL.md`](docs/TECHNICAL.md): design, assumptions, tools and models used
 
 ## Repository layout
 ```
