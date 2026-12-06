@@ -1,0 +1,25 @@
+{
+  "seed": 7,
+  "n_invoices": 2,
+  "layouts": [
+    "classic",
+    "modern"
+  ],
+  "langs": [
+    "en",
+    "bi"
+  ],
+  "numfmts": [
+    "indian",
+    "western"
+  ],
+  "damages": [
+    "clean",
+    "medium"
+  ],
+  "regime": "gst2",
+  "anomaly_rate": 0.5,
+  "variants_per_invoice": 2,
+  "include_abstain": true,
+  "sweep": null
+}

@@ -1,0 +1,58 @@
+{
+  "dataset_id": "ds_fixture",
+  "created_at": "2026-12-06T00:00:00Z",
+  "config": {
+    "seed": 7,
+    "n_invoices": 2,
+    "layouts": [
+      "classic",
+      "modern"
+    ],
+    "langs": [
+      "en",
+      "bi"
+    ],
+    "numfmts": [
+      "indian",
+      "western"
+    ],
+    "damages": [
+      "clean",
+      "medium"
+    ],
+    "regime": "gst2",
+    "anomaly_rate": 0.5,
+    "variants_per_invoice": 2,
+    "include_abstain": true,
+    "sweep": null
+  },
+  "n_items": 28,
+  "n_invoices": 2,
+  "n_rejected": 0,
+  "counts": {
+    "by_tier": {
+      "extract": 12,
+      "lookup": 4,
+      "compute": 4,
+      "verify": 4,
+      "abstain": 4
+    },
+    "by_layout": {
+      "classic": 14,
+      "modern": 14
+    },
+    "by_lang": {
+      "en": 14,
+      "bi": 14
+    },
+    "by_numfmt": {
+      "indian": 14,
+      "western": 14
+    },
+    "by_damage": {
+      "clean": 14,
+      "medium": 14
+    }
+  },
+  "content_hash": "77063fdbc87b995d020885dbb1c7a96fccfa3d4286954859974063bf7c28615e"
+}

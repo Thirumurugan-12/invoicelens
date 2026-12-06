@@ -1,0 +1,99 @@
+{
+  "dataset_id": "ds_2026_c327b2",
+  "created_at": "2026-12-06T07:36:55+00:00",
+  "config": {
+    "seed": 2026,
+    "n_invoices": 12,
+    "layouts": [
+      "classic",
+      "modern",
+      "thermal"
+    ],
+    "langs": [
+      "en",
+      "bi"
+    ],
+    "numfmts": [
+      "indian",
+      "western"
+    ],
+    "damages": [
+      "clean",
+      "light",
+      "medium",
+      "heavy"
+    ],
+    "regime": "gst2",
+    "anomaly_rate": 0.5,
+    "variants_per_invoice": 3,
+    "include_abstain": true,
+    "sweep": null
+  },
+  "n_items": 288,
+  "n_invoices": 12,
+  "n_rejected": 0,
+  "n_images": 60,
+  "n_groups": 96,
+  "counts": {
+    "by_tier": {
+      "abstain": 36,
+      "compute": 72,
+      "extract": 72,
+      "lookup": 72,
+      "verify": 36
+    },
+    "by_layout": {
+      "classic": 96,
+      "modern": 96,
+      "thermal": 96
+    },
+    "by_lang": {
+      "bi": 184,
+      "en": 104
+    },
+    "by_numfmt": {
+      "indian": 128,
+      "western": 160
+    },
+    "by_damage": {
+      "clean": 96,
+      "heavy": 80,
+      "light": 56,
+      "medium": 56
+    },
+    "by_template": {
+      "q_abstain_eway": 6,
+      "q_abstain_irn": 3,
+      "q_abstain_occluded": 24,
+      "q_abstain_po": 3,
+      "q_buyer_gstin": 9,
+      "q_buyer_name": 9,
+      "q_date": 9,
+      "q_grand_total": 9,
+      "q_gst_rate_of_item": 18,
+      "q_hsn_of_line": 18,
+      "q_intra_state": 9,
+      "q_invoice_no": 9,
+      "q_most_expensive_line": 18,
+      "q_n_items": 15,
+      "q_place_of_supply": 9,
+      "q_qty_of_item": 18,
+      "q_rate_of_item": 18,
+      "q_seller_gstin": 9,
+      "q_tax_on_item": 15,
+      "q_taxable_excl_item": 15,
+      "q_total_tax": 9,
+      "q_verify_gstin": 12,
+      "q_verify_tax_split": 12,
+      "q_verify_total": 12
+    },
+    "by_anomaly": {
+      "None": 6,
+      "invalid_gstin": 2,
+      "total_mismatch": 2,
+      "wrong_tax_split": 2
+    }
+  },
+  "content_hash": "5331c55834ecde554fc979b7f15899abd2cfb3c5cb7787f08e20421148c39043",
+  "build_seconds": 7.02
+}
