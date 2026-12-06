@@ -7,9 +7,16 @@ export type NumFmt = 'indian' | 'western'
 export type Damage = 'clean' | 'light' | 'medium' | 'heavy'
 export type Regime = 'gst2' | 'legacy'
 export type Anomaly = null | 'total_mismatch' | 'invalid_gstin' | 'wrong_tax_split'
+/** ADDENDUM A. Older datasets carry no family: treat missing as 'invoice'. */
+export type Family = 'invoice' | 'chart'
+export type ChartType = 'bar' | 'hbar' | 'line' | 'pie' | 'grouped'
+export type Palette = 'default' | 'colorblind' | 'mono'
 
 export const TIERS: Tier[] = ['extract', 'lookup', 'compute', 'verify', 'abstain']
 export const DAMAGES: Damage[] = ['clean', 'light', 'medium', 'heavy']
+export const FAMILIES: Family[] = ['invoice', 'chart']
+export const INVOICE_LAYOUTS: Layout[] = ['classic', 'modern', 'thermal']
+export const CHART_TYPES: ChartType[] = ['bar', 'hbar', 'line', 'pie', 'grouped']
 
 export interface DatasetConfig {
   seed: number
@@ -23,6 +30,8 @@ export interface DatasetConfig {
   variants_per_invoice: number
   include_abstain: boolean
   sweep?: { axis: 'damage' | 'n_items'; values: (string | number)[] } | null
+  families?: Family[]
+  n_charts?: number
 }
 
 export type CountMap = Record<string, number>
@@ -40,6 +49,7 @@ export interface Manifest {
     by_lang?: CountMap
     by_numfmt?: CountMap
     by_damage?: CountMap
+    by_family?: CountMap
   }
   content_hash: string
 }
@@ -59,14 +69,20 @@ export interface Answer {
   type: 'number' | 'text' | 'bool' | 'unanswerable'
   value: number | string | boolean | null
   display?: string
+  /** Chart value-reading without data labels: answers within ± tolerance score correct. */
+  tolerance?: number | null
 }
 
 export interface Variant {
-  layout: Layout
+  /** Invoice layout, or the chart type for chart items. */
+  layout: Layout | ChartType
   lang: Lang
   numfmt: NumFmt
   damage: Damage
   regime: Regime
+  family?: Family
+  palette?: Palette | string
+  labels?: boolean
 }
 
 export interface Item {
@@ -75,6 +91,8 @@ export interface Item {
   invoice_id: string
   group_id: string
   template_id: string
+  family?: Family
+  chart_id?: string
   tier: Tier
   question: string
   answer: Answer
@@ -174,6 +192,7 @@ export interface Metrics {
   by_lang: Record<string, Cell>
   by_numfmt: Record<string, Cell>
   by_damage: Record<string, Cell>
+  by_family?: Record<string, Cell>
   consistency: { groups: number; consistent_rate: number }
   abstention: { n: number; correct_abstain_rate: number; hallucination_rate: number }
   tamper: { n: number; detected_rate: number; false_alarm_rate: number }
@@ -235,3 +254,25 @@ export interface DeterminismResult {
   mismatches: unknown[]
   content_hash?: string
 }
+
+// ---------- ADDENDUM B: GSTIN checker ----------
+export type ExistenceStatus = 'not_checked' | 'active' | 'cancelled' | 'suspended' | 'not_found' | 'error'
+
+export interface GstinCheck { id: string; label: string; passed: boolean; detail?: string }
+
+export interface GstinResult {
+  input: string
+  normalized: string
+  valid: boolean
+  checks: GstinCheck[]
+  state?: { code: string; name: string | null } | null
+  pan?: string | null
+  entity_type?: { code: string; label: string | null } | null
+  registration_number?: string | null
+  checksum?: { expected: string | null; actual: string | null } | null
+  existence?: { status: ExistenceStatus | string; provider?: string | null; detail?: string; [k: string]: unknown } | null
+  [k: string]: unknown
+}
+
+/** GET /api/gstin/examples is loosely specified; normalised to this. */
+export interface GstinExample { gstin: string; valid?: boolean; reason?: string }

@@ -29,6 +29,10 @@ COPY tests ./tests
 #     OPENAI_API_KEY, OPENAI_MODEL (default gpt-4o-mini), OPENAI_BASE_URL
 #     GEMINI_API_KEY, GEMINI_MODEL (default gemini-2.5-flash)
 #     MODEL_TIMEOUT_S (default 90)
+#   GSTIN registry lookup (optional; without it /api/gstin/* checks format + checksum only):
+#     GSTIN_VERIFY_URL         GSP / verification API URL template containing {gstin}
+#     GSTIN_VERIFY_KEY         sent as "Authorization: Bearer <key>"
+#     GSTIN_VERIFY_STATUS_PATH dot path to the status field in the JSON response (default "status")
 VOLUME ["/data"]
 EXPOSE 8000
 

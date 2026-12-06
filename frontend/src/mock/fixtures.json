@@ -47,8 +47,17 @@
       "anomaly_rate": 0.35,
       "variants_per_invoice": 3,
       "include_abstain": true,
-      "sweep": null
-    }
+      "sweep": null,
+      "families": [
+        "invoice",
+        "chart"
+      ],
+      "n_charts": 24
+    },
+    "families": [
+      "invoice",
+      "chart"
+    ]
   },
   "models": [
     {
@@ -118,7 +127,12 @@
         "anomaly_rate": 0.35,
         "variants_per_invoice": 4,
         "include_abstain": true,
-        "sweep": null
+        "sweep": null,
+        "families": [
+          "invoice",
+          "chart"
+        ],
+        "n_charts": 20
       }
     },
     {

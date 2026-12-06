@@ -23,17 +23,21 @@ from datetime import datetime, timezone
 from itertools import product
 
 from . import calc_independent as ci
-from . import generator, perturb, questions, render, validate
+from . import charts, generator, perturb, questions, render, validate
 
 DEFAULT_CONFIG = {
     "seed": 42, "n_invoices": 40, "layouts": ["classic", "modern", "thermal"], "langs": ["en", "bi"],
     "numfmts": ["indian", "western"], "damages": ["clean", "medium"], "regime": "gst2",
     "anomaly_rate": 0.35, "variants_per_invoice": 3, "include_abstain": True, "sweep": None,
+    "families": ["invoice", "chart"], "n_charts": 24,
 }
+FAMILIES = ["invoice", "chart"]
+MAX_CHARTS = 200
 OPTIONS = {
     "layouts": list(render.LAYOUTS), "langs": ["en", "bi"], "numfmts": ["indian", "western"],
     "damages": list(perturb.DAMAGE_LEVELS), "regimes": ["gst2", "legacy"],
     "sweep_axes": ["damage", "n_items"],
+    "families": list(FAMILIES), "chart_types": list(charts.CHART_TYPES), "palettes": list(charts.PALETTES),
 }
 DAMAGE_SCALE = {"clean": 1.0, "light": 1.0, "medium": 1.0, "heavy": 0.82}
 
@@ -56,6 +60,12 @@ def normalize_config(config: dict | None) -> dict:
     cfg["anomaly_rate"] = min(1.0, max(0.0, float(cfg["anomaly_rate"])))
     cfg["variants_per_invoice"] = max(1, int(cfg["variants_per_invoice"]))
     cfg["include_abstain"] = bool(cfg["include_abstain"])
+    fams = cfg.get("families")
+    if isinstance(fams, str):
+        fams = [f.strip() for f in fams.split(",")]
+    fams = [f for f in (fams or []) if f in FAMILIES]
+    cfg["families"] = sorted(set(fams), key=FAMILIES.index) or list(DEFAULT_CONFIG["families"])
+    cfg["n_charts"] = max(0, min(MAX_CHARTS, int(cfg.get("n_charts") or 0)))
     sw = cfg.get("sweep")
     if sw:
         axis = sw.get("axis")
@@ -267,12 +277,15 @@ def _build_into(cfg: dict, ds_dir: str, dataset_id: str) -> dict:
     invoice_checks = {"n": len(invs), "dual_calc_ok": 0, "failures": []}
     passed, rejected = [], []
     image_hashes: dict[str, str] = {}
+    do_invoice = "invoice" in cfg["families"]
     for i, inv in enumerate(invs):
         vres = ci.verify_invoice(inv)
         if vres["ok"]:
             invoice_checks["dual_calc_ok"] += 1
         else:
             invoice_checks["failures"].append({"invoice_id": inv["invoice_id"], "mismatches": vres["mismatches"][:5]})
+        if not do_invoice:
+            continue
         vrng = random.Random(f"variants:{seed}:{inv['invoice_id']}")
         for v in _variants(cfg, vrng, i):
             img, boxes, dseed = _render_variant(inv, v, seed)
@@ -312,8 +325,14 @@ def _build_into(cfg: dict, ds_dir: str, dataset_id: str) -> dict:
                     rejected.append({**pub, "reasons": reasons})
 
     # spot determinism: re-render first invoice's first variant in-memory
+    chart_list = []
+    if "chart" in cfg["families"]:
+        cp, cr, chart_list = charts.build_family(invs, cfg, ds_dir, dataset_id, image_hashes, DAMAGE_SCALE)
+        passed += cp
+        rejected += cr
+
     spot = None
-    if invs:
+    if invs and do_invoice:
         inv = invs[0]
         v = _variants(cfg, random.Random(f"variants:{seed}:{inv['invoice_id']}"), 0)[0]
         img, boxes, dseed = _render_variant(json.loads(json.dumps(inv)), v, seed)
@@ -324,6 +343,10 @@ def _build_into(cfg: dict, ds_dir: str, dataset_id: str) -> dict:
     items_bytes = _write_jsonl(os.path.join(ds_dir, "items.jsonl"), passed)
     _write_jsonl(os.path.join(ds_dir, "rejected.jsonl"), rejected)
     _write_jsonl(os.path.join(ds_dir, "invoices.jsonl"), invs)
+    if chart_list:
+        _write_jsonl(os.path.join(ds_dir, "charts.jsonl"), chart_list)
+        if spot is None:
+            spot = charts.spot_check(chart_list, cfg, image_hashes)
     vjson = validate.summarize(dataset_id, passed, rejected, invoice_checks, spot)
     with open(os.path.join(ds_dir, "validation.json"), "w") as f:
         json.dump(vjson, f, indent=2, ensure_ascii=False, default=str)
@@ -343,12 +366,14 @@ def _build_into(cfg: dict, ds_dir: str, dataset_id: str) -> dict:
         "config": cfg,
         "n_items": len(passed),
         "n_invoices": len(invs),
+        "n_charts": len(chart_list),
         "n_rejected": len(rejected),
         "n_images": len(image_hashes),
         "n_groups": len({it["group_id"] for it in passed}),
         "counts": {"by_tier": cnt("tier"), "by_layout": cnt("variant", "layout"), "by_lang": cnt("variant", "lang"),
                    "by_numfmt": cnt("variant", "numfmt"), "by_damage": cnt("variant", "damage"),
                    "by_template": cnt("template_id"),
+                   "by_family": dict(sorted(Counter(it.get("family", "invoice") for it in passed).items())),
                    "by_anomaly": dict(sorted(Counter(str(inv["anomaly"]) for inv in invs).items()))},
         "content_hash": h.hexdigest(),
         "build_seconds": round(time.time() - t0, 2),
@@ -371,7 +396,7 @@ def build_dataset(config: dict, data_dir: str) -> dict:
 
 def _hash_tree(ds_dir: str) -> dict[str, str]:
     out = {}
-    for name in ("items.jsonl", "rejected.jsonl", "invoices.jsonl"):
+    for name in ("items.jsonl", "rejected.jsonl", "invoices.jsonl", "charts.jsonl"):
         p = os.path.join(ds_dir, name)
         if os.path.exists(p):
             with open(p, "rb") as f:

@@ -155,6 +155,7 @@ def compute_metrics(results: list[dict], items_by_id: dict, run_meta: dict | Non
         "accuracy": _rate(k, n),
         "accuracy_ci": wilson(k, n),
         "by_tier": _breakdown(pairs, lambda it: it.get("tier"), TIERS),
+        "by_family": _breakdown(pairs, lambda it: it.get("family") or "invoice", ["invoice", "chart"]),
         "by_layout": _breakdown(pairs, v("layout")),
         "by_lang": _breakdown(pairs, v("lang")),
         "by_numfmt": _breakdown(pairs, v("numfmt")),

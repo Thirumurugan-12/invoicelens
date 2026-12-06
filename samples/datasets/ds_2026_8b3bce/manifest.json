@@ -1,0 +1,130 @@
+{
+  "dataset_id": "ds_2026_8b3bce",
+  "created_at": "2026-12-06T08:45:44+00:00",
+  "config": {
+    "seed": 2026,
+    "n_invoices": 10,
+    "layouts": [
+      "classic",
+      "modern",
+      "thermal"
+    ],
+    "langs": [
+      "en",
+      "bi"
+    ],
+    "numfmts": [
+      "indian",
+      "western"
+    ],
+    "damages": [
+      "clean",
+      "light",
+      "medium",
+      "heavy"
+    ],
+    "regime": "gst2",
+    "anomaly_rate": 0.5,
+    "variants_per_invoice": 3,
+    "include_abstain": true,
+    "sweep": null,
+    "families": [
+      "invoice",
+      "chart"
+    ],
+    "n_charts": 10
+  },
+  "n_items": 396,
+  "n_invoices": 10,
+  "n_charts": 10,
+  "n_rejected": 9,
+  "n_images": 90,
+  "n_groups": 132,
+  "counts": {
+    "by_tier": {
+      "abstain": 60,
+      "compute": 111,
+      "extract": 96,
+      "lookup": 90,
+      "verify": 39
+    },
+    "by_layout": {
+      "bar": 52,
+      "classic": 82,
+      "grouped": 30,
+      "hbar": 19,
+      "line": 22,
+      "modern": 82,
+      "pie": 27,
+      "thermal": 82
+    },
+    "by_lang": {
+      "bi": 156,
+      "en": 240
+    },
+    "by_numfmt": {
+      "indian": 206,
+      "western": 190
+    },
+    "by_damage": {
+      "clean": 132,
+      "heavy": 110,
+      "light": 86,
+      "medium": 68
+    },
+    "by_template": {
+      "c_abstain_legend": 6,
+      "c_abstain_missing": 24,
+      "c_argmax": 18,
+      "c_argmax_series": 3,
+      "c_argmin": 6,
+      "c_argmin_series": 3,
+      "c_count": 6,
+      "c_diff": 6,
+      "c_lookup": 18,
+      "c_lookup_series": 6,
+      "c_lookup_share": 6,
+      "c_stated_total": 6,
+      "c_title": 24,
+      "c_trend": 9,
+      "c_verify_total": 9,
+      "q_abstain_eway": 3,
+      "q_abstain_occluded": 24,
+      "q_abstain_po": 3,
+      "q_buyer_gstin": 9,
+      "q_buyer_name": 6,
+      "q_date": 9,
+      "q_grand_total": 6,
+      "q_gst_rate_of_item": 15,
+      "q_hsn_of_line": 15,
+      "q_intra_state": 9,
+      "q_invoice_no": 9,
+      "q_most_expensive_line": 15,
+      "q_n_items": 12,
+      "q_place_of_supply": 6,
+      "q_po_number": 3,
+      "q_qty_of_item": 15,
+      "q_rate_of_item": 15,
+      "q_seller_gstin": 9,
+      "q_tax_on_item": 12,
+      "q_taxable_excl_item": 12,
+      "q_total_tax": 6,
+      "q_vehicle_no": 3,
+      "q_verify_gstin": 12,
+      "q_verify_tax_split": 6,
+      "q_verify_total": 12
+    },
+    "by_family": {
+      "chart": 150,
+      "invoice": 246
+    },
+    "by_anomaly": {
+      "None": 5,
+      "invalid_gstin": 2,
+      "total_mismatch": 2,
+      "wrong_tax_split": 1
+    }
+  },
+  "content_hash": "c3f57552cd28ea5270ab843fbb3b8c781b117b66a2d5eeb5df9bf242abd22cbf",
+  "build_seconds": 9.8
+}

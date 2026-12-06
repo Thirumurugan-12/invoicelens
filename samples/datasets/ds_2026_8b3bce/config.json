@@ -1,0 +1,33 @@
+{
+  "anomaly_rate": 0.5,
+  "damages": [
+    "clean",
+    "light",
+    "medium",
+    "heavy"
+  ],
+  "families": [
+    "invoice",
+    "chart"
+  ],
+  "include_abstain": true,
+  "langs": [
+    "en",
+    "bi"
+  ],
+  "layouts": [
+    "classic",
+    "modern",
+    "thermal"
+  ],
+  "n_charts": 10,
+  "n_invoices": 10,
+  "numfmts": [
+    "indian",
+    "western"
+  ],
+  "regime": "gst2",
+  "seed": 2026,
+  "sweep": null,
+  "variants_per_invoice": 3
+}

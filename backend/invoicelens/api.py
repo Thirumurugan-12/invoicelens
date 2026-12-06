@@ -30,11 +30,14 @@ OPTIONS = {
     "anomalies": ["total_mismatch", "invalid_gstin", "wrong_tax_split"],
     "sweep_axes": ["damage", "n_items"],
     "max_invoices": MAX_INVOICES,
+    "families": ["invoice", "chart"],
+    "max_charts": 60,
 }
 DEFAULT_CONFIG = {
     "seed": 42, "n_invoices": 40, "layouts": ["classic", "modern", "thermal"], "langs": ["en", "bi"],
     "numfmts": ["indian", "western"], "damages": ["clean", "medium"], "regime": "gst2",
     "anomaly_rate": 0.35, "variants_per_invoice": 3, "include_abstain": True, "sweep": None,
+    "families": ["invoice", "chart"], "n_charts": 24,
 }
 DEMO_CONFIG = {**DEFAULT_CONFIG, "n_invoices": 16}
 DEMO_MODELS = ["oracle", "blind", "mock"]
@@ -187,6 +190,15 @@ def create_dataset(config: dict = Body(default_factory=dict)):
             raise HTTPException(400, f"{key} must be a non-empty subset of {options[opt]}")
     if cfg.get("regime") not in options["regimes"]:
         raise HTTPException(400, f"regime must be one of {options['regimes']}")
+    fams = cfg.get("families")
+    if not isinstance(fams, list) or not fams or any(f not in options["families"] for f in fams):
+        raise HTTPException(400, f"families must be a non-empty subset of {options['families']}")
+    try:
+        n_charts = int(cfg.get("n_charts", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "n_charts must be an integer")
+    if not 0 <= n_charts <= OPTIONS["max_charts"]:
+        raise HTTPException(400, f"n_charts must be between 0 and {OPTIONS['max_charts']}")
     factory = _factory()
     try:
         manifest = factory.build_dataset(cfg, str(_root()))
@@ -231,6 +243,7 @@ def _with_dataset_gates(v: Optional[dict]) -> Optional[dict]:
 def list_items(dataset_id: str, tier: Optional[str] = None, layout: Optional[str] = None,
                damage: Optional[str] = None, lang: Optional[str] = None, numfmt: Optional[str] = None,
                anomaly: Optional[str] = None, template: Optional[str] = None, group: Optional[str] = None,
+               family: Optional[str] = None,
                offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=1000)):
     _need_dataset(dataset_id)
     items = store.load_items(dataset_id, _root())
@@ -243,6 +256,7 @@ def list_items(dataset_id: str, tier: Optional[str] = None, layout: Optional[str
            and (not numfmt or v(it, "numfmt") == numfmt)
            and (not template or it.get("template_id") == template)
            and (not group or it.get("group_id") == group)
+           and (not family or (it.get("family") or "invoice") == family)
            and _anomaly_match(it, anomaly)]
     return {"total": len(sel), "items": [_with_url(it) for it in sel[offset:offset + limit]]}
 
@@ -363,7 +377,7 @@ def _parse_bool(v: Optional[str]) -> Optional[bool]:
 @app.get("/api/runs/{run_id}/results")
 def run_results(run_id: str, correct: Optional[str] = None, tier: Optional[str] = None,
                 layout: Optional[str] = None, damage: Optional[str] = None,
-                abstained: Optional[str] = None,
+                abstained: Optional[str] = None, family: Optional[str] = None,
                 offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=1000)):
     run = _need_run(run_id)
     c, ab = _parse_bool(correct), _parse_bool(abstained)
@@ -372,17 +386,19 @@ def run_results(run_id: str, correct: Optional[str] = None, tier: Optional[str] 
             and (ab is None or bool(r.get("abstained")) == ab)
             and (not tier or r["item"].get("tier") == tier)
             and (not layout or r["item"]["variant"].get("layout") == layout)
-            and (not damage or r["item"]["variant"].get("damage") == damage)]
+            and (not damage or r["item"]["variant"].get("damage") == damage)
+            and (not family or (r["item"].get("family") or "invoice") == family)]
     return {"total": len(rows), "results": rows[offset:offset + limit]}
 
 
 @app.get("/api/runs/{run_id}/failures")
 def run_failures(run_id: str, tier: Optional[str] = None, offset: int = Query(0, ge=0),
-                 limit: int = Query(24, ge=1, le=500)):
+                 limit: int = Query(24, ge=1, le=500), family: Optional[str] = None):
     """Gallery-friendly list of wrong answers."""
     run = _need_run(run_id)
     rows = [r for r in _joined_results(run) if not r.get("correct")
-            and (not tier or r["item"].get("tier") == tier)]
+            and (not tier or r["item"].get("tier") == tier)
+            and (not family or (r["item"].get("family") or "invoice") == family)]
     out = []
     for r in rows[offset:offset + limit]:
         it = r["item"]
@@ -418,3 +434,31 @@ def compare(runs: str = Query(..., description="comma-separated run ids")):
                          "neither": len(common) - both - only_a - only_b}
     return out
 
+
+
+# ---------------------------------------------------------------- GSTIN checker (SPEC addendum B)
+from . import gstin_check  # noqa: E402
+
+GSTIN_BATCH_MAX = 200
+
+
+@app.post("/api/gstin/check")
+def gstin_check_one(body: dict = Body(...)):
+    if not isinstance(body, dict) or not isinstance(body.get("gstin"), str):
+        raise HTTPException(400, "body must be {\"gstin\": \"...\"}")
+    return gstin_check.check_gstin(body["gstin"])
+
+
+@app.post("/api/gstin/batch")
+def gstin_check_batch(body: dict = Body(...)):
+    items = body.get("gstins") if isinstance(body, dict) else None
+    if not isinstance(items, list) or not all(isinstance(g, str) for g in items):
+        raise HTTPException(400, "body must be {\"gstins\": [\"...\", ...]}")
+    if len(items) > GSTIN_BATCH_MAX:
+        raise HTTPException(400, f"at most {GSTIN_BATCH_MAX} GSTINs per batch")
+    return [gstin_check.check_gstin(g) for g in items]
+
+
+@app.get("/api/gstin/examples")
+def gstin_examples():
+    return gstin_check.make_examples()

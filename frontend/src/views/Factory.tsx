@@ -7,14 +7,15 @@ import type { ConfigOptions, DatasetConfig, DeterminismResult, Manifest } from '
 const FALLBACK: DatasetConfig = {
   seed: 42, n_invoices: 40, layouts: ['classic', 'modern', 'thermal'], langs: ['en', 'bi'], numfmts: ['indian', 'western'],
   damages: ['clean', 'medium'], regime: 'gst2', anomaly_rate: 0.35, variants_per_invoice: 3, include_abstain: true, sweep: null,
+  families: ['invoice', 'chart'], n_charts: 24,
 }
 const LABELS: Record<string, string> = {
   classic: 'Classic A4', modern: 'Modern', thermal: 'Thermal receipt', en: 'English', bi: 'English + हिन्दी',
   indian: 'Indian 1,23,456.00', western: 'Western 123,456.00', clean: 'Clean', light: 'Light', medium: 'Medium', heavy: 'Heavy',
-  gst2: 'GST 2.0 slabs', legacy: 'Legacy slabs',
+  gst2: 'GST 2.0 slabs', legacy: 'Legacy slabs', invoice: 'Invoices', chart: 'GST analytics charts',
 }
 
-type ListKey = 'layouts' | 'langs' | 'numfmts' | 'damages'
+type ListKey = 'layouts' | 'langs' | 'numfmts' | 'damages' | 'families'
 
 export default function Factory() {
   const opts = useAsync<ConfigOptions>(() => api.options().catch(() => ({})), [])
@@ -28,7 +29,7 @@ export default function Factory() {
 
   const choices = (k: ListKey, fb: string[]) => (opts.data?.[k] as string[] | undefined) ?? fb
   const toggle = (k: ListKey, v: string) => setCfg((c) => {
-    const cur = c[k] as string[]
+    const cur = (c[k] ?? []) as string[]
     const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]
     return { ...c, [k]: next.length ? next : cur }
   })
@@ -49,7 +50,7 @@ export default function Factory() {
       <div className="chips">
         {choices(k, fb).map((v) => (
           <label className="chip" key={v}>
-            <input type="checkbox" checked={(cfg[k] as string[]).includes(v)} onChange={() => toggle(k, v)} />
+            <input type="checkbox" checked={((cfg[k] ?? []) as string[]).includes(v)} onChange={() => toggle(k, v)} />
             <span>{LABELS[v] ?? v}</span>
           </label>
         ))}
@@ -57,7 +58,9 @@ export default function Factory() {
     </fieldset>
   )
 
-  const estItems = cfg.n_invoices * cfg.variants_per_invoice * 6
+  const fams = cfg.families ?? ['invoice']
+  const charts = fams.includes('chart')
+  const estItems = (fams.includes('invoice') ? cfg.n_invoices * cfg.variants_per_invoice * 6 : 0) + (charts ? (cfg.n_charts ?? 24) * 3 * 4 : 0)
 
   return (
     <>
@@ -74,7 +77,16 @@ export default function Factory() {
             <div className="field"><label htmlFor="seed">Seed</label><input id="seed" type="number" value={cfg.seed} onChange={(e) => setCfg({ ...cfg, seed: Number(e.target.value) })} /></div>
             <div className="field"><label htmlFor="n">Invoices</label><input id="n" type="number" min={1} max={60} value={cfg.n_invoices} onChange={(e) => setCfg({ ...cfg, n_invoices: Math.max(1, Math.min(60, Number(e.target.value))) })} /><span className="hint">Up to 60, built synchronously</span></div>
           </div>
-          {chipSet('layouts', ['classic', 'modern', 'thermal'], 'Layouts')}
+          <div className="form-row">
+            {chipSet('families', ['invoice', 'chart'], 'Task families')}
+            <div className="field">
+              <label htmlFor="nch">Charts</label>
+              <input id="nch" type="number" min={1} max={120} value={cfg.n_charts ?? 24} disabled={!charts} onChange={(e) => setCfg({ ...cfg, n_charts: Math.max(1, Math.min(120, Number(e.target.value))) })} />
+              <span className="hint">{charts ? 'bar, hbar, line, pie, grouped' : 'Charts family is off'}</span>
+            </div>
+          </div>
+          <p className="hint" style={{ marginTop: -8 }}>Charts plot GST collected by month, tax by state, slab share and top HSN codes, derived from the same invoice batch. Values read without data labels are scored within an axis-based tolerance.</p>
+          {chipSet('layouts', ['classic', 'modern', 'thermal'], 'Invoice layouts')}
           {chipSet('langs', ['en', 'bi'], 'Language')}
           {chipSet('numfmts', ['indian', 'western'], 'Number grouping')}
           {chipSet('damages', ['clean', 'light', 'medium', 'heavy'], 'Scan damage')}
@@ -132,7 +144,7 @@ function DatasetRow({ m }: { m: Manifest }) {
         <div>
           <div className="ds-row__id">{m.dataset_id}</div>
           <div className="ds-row__cfg">
-            {when(m.created_at)}{c ? ` · seed ${c.seed} · ${c.layouts?.join('/')} · ${c.langs?.join('/')} · ${c.damages?.join('/')}` : ''}
+            {when(m.created_at)}{c ? ` · seed ${c.seed}${c.families?.includes('chart') ? ` · ${c.families.includes('invoice') ? 'invoices + ' : ''}${c.n_charts ?? ''} charts` : ''} · ${c.layouts?.join('/')} · ${c.langs?.join('/')} · ${c.damages?.join('/')}` : ''}
           </div>
         </div>
         <div><div className="num">{m.n_items?.toLocaleString('en-IN')}</div><div className="hint">items</div></div>

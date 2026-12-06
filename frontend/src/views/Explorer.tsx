@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { api, imageUrl } from '../api'
 import { Empty, ErrorState, Loading, Stamp, Thumb, TierTag, ZoomImage } from '../components'
-import { Link, answerText, navigate, setQuery, useAsync, useLocation } from '../lib'
+import { Link, answerText, familyOf, fmtTol, hasCharts, hasTolerance, navigate, setQuery, useAsync, useLocation, variantText } from '../lib'
+import { CHART_TYPES, INVOICE_LAYOUTS } from '../types'
 import type { Item, ItemDetail } from '../types'
 
 const PAGE = 48
 const FILTERS: { key: string; label: string; options: string[] }[] = [
+  { key: 'family', label: 'Family', options: ['invoice', 'chart'] },
   { key: 'tier', label: 'Tier', options: ['extract', 'lookup', 'compute', 'verify', 'abstain'] },
   { key: 'layout', label: 'Layout', options: ['classic', 'modern', 'thermal'] },
   { key: 'damage', label: 'Damage', options: ['clean', 'light', 'medium', 'heavy'] },
@@ -31,6 +33,19 @@ export default function Explorer() {
   const filterKey = JSON.stringify(f)
   const items = useAsync(() => (dsId ? api.items(dsId, { ...f, offset, limit: PAGE }) : Promise.resolve({ total: 0, items: [] })), [dsId, filterKey, offset])
   const meta = useAsync(() => (dsId ? api.dataset(dsId) : Promise.resolve(null)), [dsId])
+  const charts = hasCharts(meta.data?.manifest ?? datasets.data?.find((d) => d.dataset_id === dsId))
+  // Older datasets have no chart family: hide the Family filter rather than send a filter the data can't satisfy.
+  const filters = FILTERS.filter((x) => x.key !== 'family' || charts || f.family)
+  const layoutOpts = (fam: string): { label?: string; opts: string[] }[] =>
+    fam === 'chart' ? [{ opts: CHART_TYPES }] : fam === 'invoice' || !charts ? [{ opts: INVOICE_LAYOUTS }]
+      : [{ label: 'Invoice layouts', opts: INVOICE_LAYOUTS }, { label: 'Chart types', opts: CHART_TYPES }]
+  const onFilter = (key: string, value: string) => {
+    const patch: Record<string, string | null> = { [key]: value, offset: null }
+    // Changing family drops a layout that no longer applies (classic is not a chart type).
+    if (key === 'family' && f.layout && !layoutOpts(value).some((g) => g.opts.includes(f.layout))) patch.layout = null
+    if (key === 'family' && value === 'chart' && f.lang === 'bi') patch.lang = null
+    setQuery(patch)
+  }
 
   return (
     <>
@@ -55,12 +70,16 @@ export default function Explorer() {
             {itemId && dsId && <ItemPanel dsId={dsId} itemId={itemId} />}
             <div className="sheet" style={{ marginTop: itemId ? 24 : 0 }}>
               <div className="filters" role="group" aria-label="Filter items">
-                {FILTERS.map((x) => (
+                {filters.map((x) => (
                   <div className="field" key={x.key}>
-                    <label htmlFor={`f-${x.key}`}>{x.label}</label>
-                    <select id={`f-${x.key}`} value={f[x.key]} onChange={(e) => setQuery({ [x.key]: e.target.value, offset: null })}>
+                    <label htmlFor={`f-${x.key}`}>{x.key === 'layout' && f.family === 'chart' ? 'Chart type' : x.label}</label>
+                    <select id={`f-${x.key}`} value={f[x.key]} onChange={(e) => onFilter(x.key, e.target.value)}>
                       <option value="">All</option>
-                      {x.options.map((o) => <option key={o} value={o}>{o.replace(/_/g, ' ')}</option>)}
+                      {x.key === 'layout'
+                        ? layoutOpts(f.family).map((g, gi) => g.label
+                          ? <optgroup key={gi} label={g.label}>{g.opts.map((o) => <option key={o} value={o}>{o}</option>)}</optgroup>
+                          : g.opts.map((o) => <option key={o} value={o}>{o}</option>))
+                        : x.options.map((o) => <option key={o} value={o}>{x.key === 'family' ? (o === 'chart' ? 'charts' : 'invoices') : o.replace(/_/g, ' ')}</option>)}
                     </select>
                   </div>
                 ))}
@@ -86,15 +105,16 @@ export default function Explorer() {
 }
 
 function Tile({ it, current }: { it: Item; current: boolean }) {
+  const chart = familyOf(it) === 'chart'
   return (
     <button className="item-tile" aria-current={current} onClick={() => setQuery({ item: it.item_id }, true)}>
-      <div className="item-tile__img">
+      <div className={`item-tile__img ${chart ? 'item-tile__img--chart' : ''}`}>
         <Thumb src={imageUrl(it)} alt="" />
         {it.anomaly && it.tier === 'verify' && <div className="tile-void void-field" aria-hidden="true" />}
         {it.anomaly && it.tier === 'verify' && <span className="stamp stamp--void tile-stamp">Tampered</span>}
       </div>
       <div className="item-tile__body">
-        <div className="item-tile__meta"><TierTag tier={it.tier} /><span className="tag">{it.variant.layout}</span><span className="tag">{it.variant.damage}</span>{it.variant.lang === 'bi' && <span className="tag">हिन्दी</span>}{it.anomaly && it.tier !== 'verify' && <span className="tag" style={{ color: 'var(--red)' }} title={`Source invoice is tampered (${it.anomaly}); this question is unaffected`}>tampered src</span>}</div>
+        <div className="item-tile__meta"><TierTag tier={it.tier} />{chart && <span className="tag tag--chart">chart</span>}<span className="tag">{it.variant.layout}</span>{chart && it.variant.labels === false && <span className="tag" title="No data labels: read values off the axis">no labels</span>}<span className="tag">{it.variant.damage}</span>{it.variant.lang === 'bi' && <span className="tag">हिन्दी</span>}{it.anomaly && it.tier !== 'verify' && <span className="tag" style={{ color: 'var(--red)' }} title={`Source invoice is tampered (${it.anomaly}); this question is unaffected`}>tampered src</span>}</div>
         <div className="item-tile__q">{it.question}</div>
         <div className="small"><span className="muted">Answer </span><b className="mono">{answerText(it.answer)}</b></div>
       </div>
@@ -129,6 +149,7 @@ function ItemPanel({ dsId, itemId }: { dsId: string; itemId: string }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => { ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, [itemId])
   const it = q.data
+  const chart = it ? familyOf(it) === 'chart' : false
   return (
     <section ref={ref} className="sheet" aria-label="Item detail" style={{ scrollMarginTop: 80 }}>
       <div className="run-head">
@@ -141,15 +162,16 @@ function ItemPanel({ dsId, itemId }: { dsId: string; itemId: string }) {
         <>
           <div className="detail">
             <div className="detail__doc" style={{ position: 'relative' }}>
-              <ZoomImage src={imageUrl(it)} alt={`Invoice ${it.invoice_id}, ${it.variant.layout} layout, ${it.variant.damage} damage`} />
+              <ZoomImage src={imageUrl(it)} alt={chart ? `GST analytics ${it.variant.layout} chart, ${it.variant.palette ?? 'default'} palette, ${it.variant.damage} damage` : `Invoice ${it.invoice_id}, ${it.variant.layout} layout, ${it.variant.damage} damage`} />
             </div>
             <div className="detail__info">
               <div className="qa">
                 <p className="qa__q">{it.question}</p>
                 <div className={`answer-box ${it.answer.type === 'unanswerable' ? 'answer-box--abstain' : ''}`}>
-                  <span className="answer-box__v">{answerText(it.answer)}</span>
+                  <span className="answer-box__v">{answerText({ ...it.answer, tolerance: null })}{hasTolerance(it.answer) && <span className="answer-box__tol"> ± {fmtTol(it.answer.tolerance!)}</span>}</span>
                   <span className="small muted">verified · {it.answer.type}</span>
                 </div>
+                {hasTolerance(it.answer) && <p className="small muted">No data labels on this rendering, so the value is read off the axis: any answer within ± {fmtTol(it.answer.tolerance!)} scores as correct. The tolerance is derived from the axis scale.</p>}
               </div>
               <div>
                 <div className="panel-title">Validation gates</div>
@@ -157,34 +179,49 @@ function ItemPanel({ dsId, itemId }: { dsId: string; itemId: string }) {
                   {Object.entries(it.validation?.checks ?? {}).map(([k, v]) => <span key={k} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><Stamp ok={v} yes={`✓ ${k}`} no={`✗ ${k}`} /></span>)}
                 </div>
               </div>
+              {chart && (
+                <div>
+                  <div className="panel-title">Chart variant knobs</div>
+                  <dl className="knobs">
+                    <div><dt>Chart type</dt><dd>{it.variant.layout}</dd></div>
+                    <div><dt>Palette</dt><dd><Swatches palette={it.variant.palette} /> {it.variant.palette ?? 'default'}</dd></div>
+                    <div><dt>Data labels</dt><dd>{it.variant.labels === undefined ? 'n/a' : it.variant.labels ? 'on (exact)' : 'off (tolerance)'}</dd></div>
+                    <div><dt>Numbers</dt><dd>{it.variant.numfmt}</dd></div>
+                    <div><dt>Damage</dt><dd>{it.variant.damage}</dd></div>
+                  </dl>
+                </div>
+              )}
               {it.anomaly && (
                 <div className="void-field" style={{ border: '1.5px solid var(--red)', borderRadius: 3, padding: '12px 14px', backgroundColor: 'var(--red-bg)' }}>
-                  <b style={{ color: 'var(--red)' }}>Tampered invoice: {it.anomaly.replace(/_/g, ' ')}</b>
-                  <p className="small" style={{ marginTop: 4 }}>{ANOMALY_TEXT[it.anomaly]}</p>
+                  <b style={{ color: 'var(--red)' }}>Tampered {chart ? 'chart' : 'invoice'}: {String(it.anomaly).replace(/_/g, ' ')}</b>
+                  <p className="small" style={{ marginTop: 4 }}>{chart ? 'The total stated in the chart subtitle does not match the sum of the plotted values.' : ANOMALY_TEXT[it.anomaly] ?? ''}</p>
+                  {it.anomaly === 'invalid_gstin' && it.invoice?.seller && <p className="small" style={{ marginTop: 6 }}><Link to={`/gstin?gstin=${encodeURIComponent(it.invoice.seller.gstin)}`}>See why in the GSTIN checker</Link></p>}
                   {it.invoice?.printed_totals && it.invoice.true_totals && it.anomaly === 'total_mismatch' && (
                     <p className="small mono" style={{ marginTop: 6 }}>printed ₹{(it.invoice.printed_totals.grand_total / 100).toFixed(2)} vs true ₹{(it.invoice.true_totals.grand_total / 100).toFixed(2)}</p>
                   )}
                 </div>
               )}
               <dl className="kv">
-                <dt>Variant</dt><dd>{it.variant.layout} · {it.variant.lang} · {it.variant.numfmt} · {it.variant.damage} · {it.variant.regime}</dd>
+                <dt>Family</dt><dd>{chart ? 'GST analytics chart' : 'invoice'}</dd>
+                <dt>Variant</dt><dd>{variantText(it)} · {it.variant.regime}</dd>
                 <dt>Template</dt><dd>{it.template_id}</dd>
                 <dt>Group</dt><dd>{it.group_id}</dd>
                 <dt>Needs fields</dt><dd>{it.required_fields?.length ? it.required_fields.join(', ') : 'none (unanswerable)'}</dd>
-                {it.invoice && <><dt>Seller</dt><dd>{it.invoice.seller.name} · {it.invoice.seller.gstin}</dd><dt>Buyer</dt><dd>{it.invoice.buyer.name} · {it.invoice.buyer.gstin}</dd></>}
+                {it.invoice?.seller && <><dt>Seller</dt><dd>{it.invoice.seller.name} · <Link to={`/gstin?gstin=${encodeURIComponent(it.invoice.seller.gstin)}`} title="Run the GSTIN checker on this number">{it.invoice.seller.gstin}</Link></dd></>}
+                {it.invoice?.buyer && <><dt>Buyer</dt><dd>{it.invoice.buyer.name} · <Link to={`/gstin?gstin=${encodeURIComponent(it.invoice.buyer.gstin)}`} title="Run the GSTIN checker on this number">{it.invoice.buyer.gstin}</Link></dd></>}
                 {it.difficulty?.n_items !== undefined && <><dt>Line items</dt><dd>{it.difficulty.n_items}</dd></>}
               </dl>
             </div>
           </div>
           {it.group && it.group.length > 1 && (
             <div className="pad rule-top">
-              <div className="panel-title">Metamorphic group · same invoice, same question, {it.group.length} renderings</div>
+              <div className="panel-title">Metamorphic group · same {chart ? 'chart data' : 'invoice'}, same question, {it.group.length} renderings</div>
               <p className="small muted" style={{ marginBottom: 12 }}>The correct answer is fixed across the group (display format follows the number grouping). A model that answers differently here is reacting to styling, not content.</p>
               <div className="variants">
                 {it.group.map((g) => (
                   <button key={g.item_id} className="variant" aria-current={g.item_id === it.item_id} onClick={() => setQuery({ item: g.item_id }, true)}>
                     <Thumb src={imageUrl(g)} alt="" />
-                    <div className="variant__meta">{g.variant.layout} · {g.variant.lang} · {g.variant.numfmt} · {g.variant.damage}<span className="variant__ans">{answerText(g.answer)}</span></div>
+                    <div className="variant__meta">{variantText(g)}<span className="variant__ans">{answerText(g.answer)}</span></div>
                   </button>
                 ))}
               </div>
@@ -194,6 +231,17 @@ function ItemPanel({ dsId, itemId }: { dsId: string; itemId: string }) {
       )}
     </section>
   )
+}
+
+const PALETTES: Record<string, string[]> = {
+  default: ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd'],
+  colorblind: ['#0072b2', '#e69f00', '#009e73', '#d55e00', '#cc79a7'],
+  mono: ['#222222', '#555555', '#888888', '#aaaaaa', '#cccccc'],
+}
+function Swatches({ palette }: { palette?: string }) {
+  const cs = PALETTES[palette ?? 'default']
+  if (!cs) return null
+  return <span className="swatches" aria-hidden="true">{cs.map((c) => <i key={c} style={{ background: c }} />)}</span>
 }
 
 const ANOMALY_TEXT: Record<string, string> = {

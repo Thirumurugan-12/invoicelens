@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { Cell, Validation, Manifest } from './types'
+import type { Cell, Family, Item, Validation, Manifest } from './types'
 
 // ---------- tiny history router ----------
 const listeners = new Set<() => void>()
@@ -128,8 +128,29 @@ export function gateStats(v: Validation | null | undefined, m?: Manifest): Recor
 }
 function num(x: unknown): number | null { return typeof x === 'number' && Number.isFinite(x) ? x : null }
 
-export function answerText(a: { type: string; value: unknown; display?: string }) {
+export function answerText(a: { type: string; value: unknown; display?: string; tolerance?: number | null }) {
   if (a.type === 'unanswerable') return 'Abstain (CANNOT_DETERMINE)'
   if (a.type === 'bool') return a.value ? 'Yes' : 'No'
-  return a.display ?? String(a.value)
+  const base = a.display ?? String(a.value)
+  return hasTolerance(a) ? `${base} ± ${fmtTol(a.tolerance!)}` : base
+}
+export const hasTolerance = (a: { type: string; tolerance?: number | null }) => a.type === 'number' && typeof a.tolerance === 'number' && a.tolerance > 0
+export const fmtTol = (t: number) => (Number.isInteger(t) ? t.toLocaleString('en-IN') : t.toLocaleString('en-IN', { maximumFractionDigits: 2 }))
+
+// ---------- task families (ADDENDUM A) ----------
+/** Older datasets carry no family field: missing means "invoice". */
+export function familyOf(it: Pick<Item, 'family' | 'variant'>): Family {
+  return it.family ?? it.variant?.family ?? 'invoice'
+}
+/** Does this dataset contain (or was it configured for) chart items? */
+export function hasCharts(m?: Manifest | null): boolean {
+  if (!m) return false
+  if (m.counts?.by_family) return (m.counts.by_family.chart ?? 0) > 0
+  return !!m.config?.families?.includes('chart')
+}
+/** Short human description of an item's variant. */
+export function variantText(it: Pick<Item, 'family' | 'variant'>): string {
+  const v = it.variant
+  if (familyOf(it) === 'chart') return [v.layout, v.palette && `${v.palette} palette`, v.labels === undefined ? null : v.labels ? 'labels' : 'no labels', v.numfmt, v.damage].filter(Boolean).join(' · ')
+  return `${v.layout} · ${v.lang} · ${v.numfmt} · ${v.damage}`
 }

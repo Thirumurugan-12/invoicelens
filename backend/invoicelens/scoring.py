@@ -5,7 +5,9 @@
 Ground truth comes from the item (`item["answer"]`), never from pixels. The
 parser is deliberately forgiving about *format* (currency prefixes, Indian vs
 western digit grouping, date styles, yes/no wording, Hindi) but strict about
-*value* (numbers within 0.01, GSTIN exact).
+*value* (numbers within 0.01, or within ``answer.tolerance`` when the item asks
+for a value read off an unlabelled chart axis; GSTIN exact; trend words up/down/flat
+with synonyms such as increasing/rising -> up).
 """
 from __future__ import annotations
 
@@ -184,6 +186,36 @@ def _text_candidates(raw: str) -> list[str]:
     return cands
 
 
+# ---------------------------------------------------------------- trends
+
+TREND_VALUES = ("up", "down", "flat")
+_TREND_SYNONYMS = {
+    "up": ["up", "increase", "increased", "increasing", "increases", "rise", "rising", "rose", "risen", "rises",
+           "grew", "grow", "growing", "growth", "upward", "upwards", "higher", "climbed", "climbing", "gained"],
+    "down": ["down", "decrease", "decreased", "decreasing", "decreases", "fall", "falling", "fell", "fallen",
+             "falls", "decline", "declined", "declining", "drop", "dropped", "dropping", "downward", "downwards",
+             "lower", "reduced", "shrank"],
+    "flat": ["flat", "stable", "unchanged", "same", "steady", "constant", "level", "stagnant", "stayed",
+             "nochange", "sideways"],
+}
+_TREND_OF = {w: k for k, ws in _TREND_SYNONYMS.items() for w in ws}
+
+
+def is_trend_answer(a: dict) -> bool:
+    return a.get("type") == "text" and str(a.get("value", "")).strip().lower() in TREND_VALUES
+
+
+def parse_trend(raw: str | None) -> str | None:
+    """First trend word in the answer ("increasing" -> up, "stayed flat" -> flat)."""
+    if raw is None:
+        return None
+    s = _clean(raw).lower().replace("no change", "nochange")
+    for tok in re.findall(r"[a-z]+", s):
+        if tok in _TREND_OF:
+            return _TREND_OF[tok]
+    return None
+
+
 # ---------------------------------------------------------------- scoring
 
 def answer_type(item: dict) -> str:
@@ -206,6 +238,8 @@ def parse(item: dict, raw: str | None):
         return norm_text(s) or None
     # text
     expected = a.get("value")
+    if is_trend_answer(a):
+        return parse_trend(raw) or norm_text(_clean(raw)) or None
     if expected is not None and looks_like_gstin(expected):
         return parse_gstin(raw)
     if expected is not None and parse_date(str(expected)) is not None:
@@ -219,6 +253,8 @@ def _text_correct(item: dict, raw: str) -> bool:
     expected = a.get("value")
     if expected is None:
         return False
+    if is_trend_answer(a):
+        return parse_trend(raw) == str(expected).strip().lower()
     if looks_like_gstin(expected):
         return parse_gstin(raw) == str(expected).strip().upper()
     exp_date = parse_date(str(expected))
@@ -249,6 +285,8 @@ def score(item: dict, raw: str | None) -> dict:
     if t == "number":
         if parsed is not None and a.get("value") is not None:
             tol = ROUNDING_TOL if a.get("rounding_allowed") else NUMBER_TOL
+            if a.get("tolerance") is not None:   # value read off an unlabelled chart axis
+                tol = max(tol, float(a["tolerance"]))
             correct = abs(float(parsed) - float(a["value"])) <= tol + 1e-9
     elif t == "bool":
         correct = parsed is not None and parsed == bool(a.get("value"))
@@ -257,7 +295,9 @@ def score(item: dict, raw: str | None) -> dict:
         if correct:
             # canonicalise so that all correct variants share one parsed value
             exp = a.get("value")
-            if looks_like_gstin(exp):
+            if is_trend_answer(a):
+                parsed = str(exp).strip().lower()
+            elif looks_like_gstin(exp):
                 parsed = str(exp).strip().upper()
             elif parse_date(str(exp)) is not None:
                 parsed = parse_date(str(exp)).isoformat()
@@ -277,6 +317,8 @@ def canonical_answer(item: dict):
         return bool(v)
     if t == "unanswerable":
         return None
+    if is_trend_answer(a):
+        return str(v).strip().lower()
     if looks_like_gstin(v):
         return str(v).strip().upper()
     d = parse_date(str(v))

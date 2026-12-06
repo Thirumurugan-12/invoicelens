@@ -1,0 +1,494 @@
+{
+  "dataset_dir": "ds_2026_8b3bce",
+  "n_items_in_dataset": 396,
+  "n_sampled": 200,
+  "n_reconstructed": 200,
+  "reconstruction_problems": [],
+  "sample_by_family": {
+    "chart": 83,
+    "invoice": 117
+  },
+  "sample_by_tier": {
+    "abstain": 23,
+    "compute": 61,
+    "extract": 58,
+    "lookup": 38,
+    "verify": 20
+  },
+  "gate": {
+    "operators": {
+      "num_plus_1_paisa": {
+        "description": "numeric answer +0.01",
+        "total": 76,
+        "killed": 76,
+        "not_applicable": 124,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 76
+        },
+        "kill_rate": 1.0
+      },
+      "num_minus_1_paisa": {
+        "description": "numeric answer -0.01",
+        "total": 76,
+        "killed": 76,
+        "not_applicable": 124,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 76
+        },
+        "kill_rate": 1.0
+      },
+      "num_plus_1_rupee": {
+        "description": "numeric answer +1",
+        "total": 76,
+        "killed": 76,
+        "not_applicable": 124,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 76
+        },
+        "kill_rate": 1.0
+      },
+      "num_minus_1_rupee": {
+        "description": "numeric answer -1",
+        "total": 76,
+        "killed": 76,
+        "not_applicable": 124,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 76
+        },
+        "kill_rate": 1.0
+      },
+      "num_times_10": {
+        "description": "numeric answer x10 (misplaced decimal)",
+        "total": 76,
+        "killed": 76,
+        "not_applicable": 124,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 76
+        },
+        "kill_rate": 1.0
+      },
+      "line_index_swap": {
+        "description": "answer taken from another line / chart category",
+        "total": 44,
+        "killed": 44,
+        "not_applicable": 152,
+        "equivalent_skipped": 4,
+        "killed_by": {
+          "dual_calc": 44
+        },
+        "kill_rate": 1.0
+      },
+      "bool_flip": {
+        "description": "yes/no answer flipped (verify, intra-state, chart verify)",
+        "total": 25,
+        "killed": 25,
+        "not_applicable": 175,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 25
+        },
+        "kill_rate": 1.0
+      },
+      "gstin_swap_answer": {
+        "description": "adjacent characters of the GSTIN answer swapped",
+        "total": 10,
+        "killed": 10,
+        "not_applicable": 190,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 10
+        },
+        "kill_rate": 1.0
+      },
+      "gstin_swap_source": {
+        "description": "adjacent characters of a GSTIN in the source invoice swapped",
+        "total": 117,
+        "killed": 117,
+        "not_applicable": 83,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 117,
+          "gstin": 117
+        },
+        "kill_rate": 1.0
+      },
+      "box_out_of_bounds": {
+        "description": "a required box straddles the image edge",
+        "total": 188,
+        "killed": 188,
+        "not_applicable": 12,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "visible": 188
+        },
+        "kill_rate": 1.0
+      },
+      "box_shrunk_lt_9px": {
+        "description": "a required field's text shrunk below 9 px",
+        "total": 177,
+        "killed": 177,
+        "not_applicable": 23,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "visible": 177
+        },
+        "kill_rate": 1.0
+      },
+      "box_occluded": {
+        "description": "occlusion covers a required field (or only half-covers the hidden one)",
+        "total": 188,
+        "killed": 188,
+        "not_applicable": 12,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "visible": 188
+        },
+        "kill_rate": 1.0
+      },
+      "box_missing": {
+        "description": "a required field has no box (not rendered)",
+        "total": 188,
+        "killed": 188,
+        "not_applicable": 12,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "visible": 188
+        },
+        "kill_rate": 1.0
+      },
+      "argmax_near_tie": {
+        "description": "argmax/argmin data made a near tie (<5 % margin), source kept consistent",
+        "total": 23,
+        "killed": 23,
+        "not_applicable": 177,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 3,
+          "unique": 23
+        },
+        "kill_rate": 1.0
+      },
+      "wrong_alias": {
+        "description": "text answer gains an alias naming another option (other line / category / state)",
+        "total": 55,
+        "killed": 55,
+        "not_applicable": 145,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 55
+        },
+        "kill_rate": 1.0
+      },
+      "wrong_display": {
+        "description": "text answer display replaced by another option",
+        "total": 55,
+        "killed": 55,
+        "not_applicable": 145,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 55
+        },
+        "kill_rate": 1.0
+      },
+      "abstain_given_value": {
+        "description": "unanswerable item labelled with a concrete value",
+        "total": 23,
+        "killed": 23,
+        "not_applicable": 177,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 23
+        },
+        "kill_rate": 1.0
+      },
+      "chart_beyond_tol": {
+        "description": "chart value label moved by 1.5x the reading tolerance",
+        "total": 3,
+        "killed": 3,
+        "not_applicable": 197,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 3
+        },
+        "kill_rate": 1.0
+      },
+      "chart_within_tol": {
+        "description": "chart value label moved by 0.5x the reading tolerance (label must stay exact)",
+        "total": 3,
+        "killed": 3,
+        "not_applicable": 197,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 3
+        },
+        "kill_rate": 1.0
+      },
+      "chart_series_tamper": {
+        "description": "one plotted value changed by 1 without updating source invoices",
+        "total": 83,
+        "killed": 83,
+        "not_applicable": 117,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 83
+        },
+        "kill_rate": 1.0
+      },
+      "arith_line_taxable": {
+        "description": "line taxable value +1 rupee in the source invoice",
+        "total": 117,
+        "killed": 117,
+        "not_applicable": 83,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 117
+        },
+        "kill_rate": 1.0
+      },
+      "arith_line_tax_paisa": {
+        "description": "line tax +1 paisa in the source invoice",
+        "total": 117,
+        "killed": 117,
+        "not_applicable": 83,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 117
+        },
+        "kill_rate": 1.0
+      },
+      "arith_grand_total": {
+        "description": "grand total +1 rupee (true and printed)",
+        "total": 117,
+        "killed": 117,
+        "not_applicable": 83,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 117
+        },
+        "kill_rate": 1.0
+      },
+      "arith_anomaly_label": {
+        "description": "anomaly label removed / added without changing the document",
+        "total": 117,
+        "killed": 117,
+        "not_applicable": 83,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 117,
+          "gstin": 23
+        },
+        "kill_rate": 1.0
+      },
+      "arith_intra_flag": {
+        "description": "intra-state flag flipped against the state codes",
+        "total": 117,
+        "killed": 117,
+        "not_applicable": 83,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "dual_calc": 117
+        },
+        "kill_rate": 1.0
+      }
+    },
+    "total": 2147,
+    "killed": 2147,
+    "kill_rate": 1.0,
+    "survivors": [],
+    "trust_boundary_probes": {
+      "undeclared_dependency": {
+        "description": "required field occluded and removed from required_fields",
+        "total": 177,
+        "killed": 15,
+        "not_applicable": 23,
+        "equivalent_skipped": 0,
+        "killed_by": {
+          "visible": 15
+        },
+        "kill_rate": 0.0847,
+        "explanation": "The visible gate checks exactly the fields a template declares. Declarations are code-reviewed per template and covered by tests that every required box exists and lies inside the image; a template that under-declares its evidence would not be caught by the gates."
+      },
+      "source_drift": {
+        "description": "source text edited after rendering, label rebuilt from the edited source",
+        "total": 16,
+        "killed": 0,
+        "not_applicable": 184,
+        "equivalent_skipped": 0,
+        "killed_by": {},
+        "kill_rate": 0.0,
+        "explanation": "Gates compare labels with an independent recomputation from the *source data*, never with pixels (no OCR by design). Image-source fidelity rests on the renderer being the single writer of every printed field plus the determinism gate (byte-identical full rebuild from config)."
+      }
+    }
+  },
+  "scorer": {
+    "reference": {
+      "oracle": 1.0,
+      "blind": 0.5,
+      "abstain_all": 0.1515,
+      "minimal_wrong": 0.0,
+      "within_tol": 1.0
+    },
+    "expected": {
+      "oracle": 1.0,
+      "minimal_wrong": 0.0,
+      "within_tol": 1.0,
+      "abstain_all": 0.1515,
+      "blind": 0.5
+    },
+    "real_scorer_matches_expected": true,
+    "mutants": {
+      "always_correct": {
+        "description": "every answer scored correct",
+        "oracle": 1.0,
+        "blind": 1.0,
+        "abstain_all": 1.0,
+        "minimal_wrong": 1.0,
+        "within_tol": 1.0,
+        "exposed_by": [
+          "blind",
+          "abstain_all",
+          "minimal_wrong"
+        ],
+        "exposed": true
+      },
+      "always_wrong": {
+        "description": "every answer scored wrong",
+        "oracle": 0.0,
+        "blind": 0.0,
+        "abstain_all": 0.0,
+        "minimal_wrong": 0.0,
+        "within_tol": 0.0,
+        "exposed_by": [
+          "oracle",
+          "blind",
+          "abstain_all",
+          "within_tol"
+        ],
+        "exposed": true
+      },
+      "ignore_tolerance": {
+        "description": "chart reading tolerance ignored (exact match required)",
+        "oracle": 1.0,
+        "blind": 0.5,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.0,
+        "within_tol": 0.0,
+        "exposed_by": [
+          "within_tol"
+        ],
+        "exposed": true
+      },
+      "tolerance_shrunk": {
+        "description": "chart reading tolerance divided by 1000",
+        "oracle": 1.0,
+        "blind": 0.5,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.0,
+        "within_tol": 0.0,
+        "exposed_by": [
+          "within_tol"
+        ],
+        "exposed": true
+      },
+      "any_number_correct": {
+        "description": "any parseable number accepted",
+        "oracle": 1.0,
+        "blind": 0.7121,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.3561,
+        "within_tol": 1.0,
+        "exposed_by": [
+          "blind",
+          "minimal_wrong"
+        ],
+        "exposed": true
+      },
+      "paisa_tol_widened": {
+        "description": "money tolerance widened from 0.01 to 1.00",
+        "oracle": 1.0,
+        "blind": 0.5,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.3333,
+        "within_tol": 1.0,
+        "exposed_by": [
+          "minimal_wrong"
+        ],
+        "exposed": true
+      },
+      "abstain_not_credited": {
+        "description": "correct abstentions scored wrong",
+        "oracle": 0.8485,
+        "blind": 0.3485,
+        "abstain_all": 0.0,
+        "minimal_wrong": 0.0,
+        "within_tol": 1.0,
+        "exposed_by": [
+          "oracle",
+          "blind",
+          "abstain_all"
+        ],
+        "exposed": true
+      },
+      "abstain_any_answer": {
+        "description": "any answer on an unanswerable item scored correct (hallucination rewarded)",
+        "oracle": 1.0,
+        "blind": 0.5,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.1515,
+        "within_tol": 1.0,
+        "exposed_by": [
+          "minimal_wrong"
+        ],
+        "exposed": true
+      },
+      "bool_inverted": {
+        "description": "yes/no comparison inverted",
+        "oracle": 0.8788,
+        "blind": 0.4848,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.1212,
+        "within_tol": 1.0,
+        "exposed_by": [
+          "oracle",
+          "blind",
+          "minimal_wrong"
+        ],
+        "exposed": true
+      },
+      "comma_breaks_number": {
+        "description": "number parser stops at the first comma (breaks 1,23,456.78)",
+        "oracle": 0.8106,
+        "blind": 0.4318,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.0,
+        "within_tol": 0.0,
+        "exposed_by": [
+          "oracle",
+          "blind",
+          "within_tol"
+        ],
+        "exposed": true
+      },
+      "text_substring": {
+        "description": "text answer accepted if it merely contains the expected string",
+        "oracle": 1.0,
+        "blind": 0.5,
+        "abstain_all": 0.1515,
+        "minimal_wrong": 0.2803,
+        "within_tol": 1.0,
+        "exposed_by": [
+          "minimal_wrong"
+        ],
+        "exposed": true
+      }
+    },
+    "n_exposed": 11,
+    "n_mutants": 11
+  },
+  "seconds": 5.5
+}

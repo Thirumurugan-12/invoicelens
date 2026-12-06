@@ -15,6 +15,42 @@ before any item is allowed into a dataset.
 
 ![overview](docs/overview.jpg)
 
+## Results: Meta Muse Spark vs Google Gemini
+
+**Stress set:** `ds_2026_e4aa8a`, built from 30 invoices with seed 2026.
+- 466 accepted items with light and heavy scan damage, in all 3 layouts, in English and English+Hindi, and in Indian and western digit grouping.
+- 50% of the invoices are tampered.
+- 26 candidate items were rejected by the gates: 24 because text was too small after damage, 2 because the argmax margin was below 5%.
+
+| Metric | **Meta Muse Spark** (`muse-spark-1.1`) | **Gemini 3 Flash** (`gemini-3-flash-preview`, Vertex AI) | blind baseline | oracle |
+|---|---|---|---|---|
+| Accuracy (Wilson 95% CI) | **98.1%** (96.4–99.0) | 96.4% (94.2–97.7) | 37.6% | 100% |
+| Hallucinated a value for an occluded/absent field | **0%** | 8.3% | — | 0% |
+| Invalid-GSTIN invoices caught | **90%** | 70% | — | 100% |
+| Doctored total / wrong tax type caught | 100% / 100% | 100% / 100% | — | 100% |
+| False alarms on clean invoices | 6.7% | **0%** | — | 0% |
+| Same correct answer across all style variants | **96.8%** | 94.1% | — | 100% |
+| Accuracy, Indian vs western digit grouping | 97.8% vs 98.3% | **94.7% vs 97.9%** | | |
+| Accuracy, heavy vs light damage | 97.3% vs 98.8% | 94.6% vs 98.0% | | |
+| Harness errors (timeout or reasoning budget exhausted; counted as wrong) | 3 | 3 | | |
+
+**What the factory found:**
+1. **Hallucination under occlusion.** Gemini invented a value for 5 of the 60 fields hidden by an ink blot or sticker.
+   For example, it answered `GPD/2026/001` for an invoice number it could not see. Muse abstained on all 60.
+2. **GSTIN character confusions under scan damage.** Both models misread GSTINs. Muse read `S`→`5` and `B`→`8`,
+   and dropped one character. Gemini read the letter `O` as the digit `0`, consistently across layouts. That is
+   exactly the error that breaks input-tax-credit matching.
+3. **Checksum validation is the hardest judgement.** Checking a GSTIN's mod-36 check digit was each model's weakest
+   tamper type. On the demo set, the only two Muse items it got wrong ran out of a 4,096-token reasoning budget
+   while working out the checksum.
+4. **Indian number formatting costs accuracy.** Gemini drops about 3 points when amounts use lakh grouping (1,23,456.78)
+   instead of western grouping. Muse is barely affected.
+5. **Thermal receipts are the hardest layout for Gemini.** It scored 95.1%, and on thermal receipts it sometimes
+   refused to compute per-line tax that the receipt does support (over-abstention).
+
+On the easier demo set (`ds_42_6fc7bc`, clean and medium damage, 381 items), Muse Spark scored 99.5%, and a repeat run
+scored 99.7%. **Raw metrics and per-item results for every run are in [`docs/results/`](docs/results/).**
+
 ## What makes it different
 
 | | What we do | Why it matters |

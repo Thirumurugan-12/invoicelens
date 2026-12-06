@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { api } from '../api'
-import { Empty, ErrorState, Heatmap, KindStamp, Loading, kindOf } from '../components'
+import { CIBars, Empty, ErrorState, Heatmap, KindStamp, Loading, kindOf } from '../components'
 import { Link, pct, setQuery, useAsync, useLocation } from '../lib'
 import type { Cell, Metrics, RunState } from '../types'
 
@@ -58,7 +58,8 @@ function Table({ A, B, models }: { A: RunState; B: RunState; models: { id: strin
     { label: 'Hallucinated on unanswerable', get: (m) => m.abstention?.hallucination_rate, lowerBetter: true },
     { label: 'Consistent across variants', get: (m) => m.consistency?.consistent_rate },
     ...section('By tier', ['extract', 'lookup', 'compute', 'verify', 'abstain'], (m) => m.by_tier),
-    ...section('By layout', ['classic', 'modern', 'thermal'], (m) => m.by_layout, ma, mb),
+    ...section('By task family', ['invoice', 'chart'], (m) => m.by_family, ma, mb),
+    ...section('By layout / chart type', ['classic', 'modern', 'thermal', 'bar', 'hbar', 'line', 'pie', 'grouped'], (m) => m.by_layout, ma, mb),
     ...section('By scan damage', ['clean', 'light', 'medium', 'heavy'], (m) => m.by_damage, ma, mb),
     ...section('By language', ['en', 'bi'], (m) => m.by_lang, ma, mb),
     ...section('By number grouping', ['indian', 'western'], (m) => m.by_numfmt, ma, mb),
@@ -93,6 +94,12 @@ function Table({ A, B, models }: { A: RunState; B: RunState; models: { id: strin
           </tbody>
         </table>
       </div>
+      {(ma.by_family || mb.by_family) && (
+        <div className="eval-grid rule-top">
+          <section><div className="panel-title">A · by task family</div><CIBars data={ma.by_family} order={['invoice', 'chart']} /></section>
+          <section><div className="panel-title">B · by task family</div><CIBars data={mb.by_family} order={['invoice', 'chart']} /></section>
+        </div>
+      )}
       <div className="eval-grid rule-top">
         <section><div className="panel-title">A · tier × damage</div><Heatmap m={ma} /></section>
         <section><div className="panel-title">B · tier × damage</div><Heatmap m={mb} /></section>

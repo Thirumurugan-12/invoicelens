@@ -1,5 +1,5 @@
 import type {
-  ConfigOptions, DatasetConfig, DeterminismResult, Item, ItemDetail, ItemsPage, Manifest, ModelInfo,
+  ConfigOptions, DatasetConfig, DeterminismResult, GstinExample, GstinResult, Item, ItemDetail, ItemsPage, Manifest, ModelInfo,
   ResultsPage, RunInfo, RunState, Validation,
 } from './types'
 
@@ -76,6 +76,37 @@ export const api = {
   startRun: (body: { dataset_id: string; model: string; limit?: number }) => request<{ run_id: string }>('POST', '/runs', body),
   run: (id: string) => request<RunState>('GET', `/runs/${enc(id)}`),
   results: (id: string, q: Query) => request<ResultsPage>('GET', `/runs/${enc(id)}/results${qs(q)}`),
+
+  gstinCheck: (gstin: string) => request<GstinResult>('POST', '/gstin/check', { gstin }),
+  gstinBatch: async (gstins: string[]) => {
+    const r = await request<GstinResult[] | { results?: GstinResult[]; items?: GstinResult[] }>('POST', '/gstin/batch', { gstins })
+    return Array.isArray(r) ? r : r?.results ?? r?.items ?? []
+  },
+  gstinExamples: async () => normaliseExamples(await request<unknown>('GET', '/gstin/examples')),
+}
+
+/** The examples endpoint's shape is open in SPEC: accept strings, {gstin,...} objects, or {valid:[], invalid:[]}. */
+function normaliseExamples(raw: unknown): GstinExample[] {
+  const one = (x: unknown, valid?: boolean): GstinExample | null => {
+    if (typeof x === 'string') return { gstin: x, valid }
+    if (x && typeof x === 'object') {
+      const o = x as Record<string, unknown>
+      const g = o.gstin ?? o.value ?? o.normalized ?? o.input
+      if (typeof g !== 'string') return null
+      const reason = o.reason ?? o.label ?? o.note ?? o.why ?? o.description
+      const v = typeof o.valid === 'boolean' ? o.valid : typeof o.expected_valid === 'boolean' ? o.expected_valid : valid
+      return { gstin: g, valid: v, reason: typeof reason === 'string' ? reason : undefined }
+    }
+    return null
+  }
+  const list = (xs: unknown, valid?: boolean) => (Array.isArray(xs) ? xs.map((x) => one(x, valid)).filter((x): x is GstinExample => !!x) : [])
+  if (Array.isArray(raw)) return list(raw)
+  if (raw && typeof raw === 'object') {
+    const o = raw as Record<string, unknown>
+    if (Array.isArray(o.examples)) return list(o.examples)
+    return [...list(o.valid, true), ...list(o.invalid, false)]
+  }
+  return []
 }
 
 /** item.image is relative to the dataset dir, e.g. "images/INV000007-classic-en-indian-clean.png". */

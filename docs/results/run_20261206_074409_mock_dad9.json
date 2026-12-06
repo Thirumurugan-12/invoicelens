@@ -1,0 +1,593 @@
+{
+ "run": {
+  "run_id": "run_20261206_074409_mock_dad9",
+  "dataset_id": "ds_42_6fc7bc",
+  "model": "mock",
+  "model_label": "Mock VLM (simulated - not a real model)",
+  "model_kind": "simulated",
+  "model_name": null,
+  "limit": null,
+  "n_total": 381,
+  "status": "done",
+  "created_at": "2026-12-06T07:44:09+00:00",
+  "finished_at": "2026-12-06T07:44:09+00:00",
+  "error": null,
+  "accuracy": 0.6325
+ },
+ "metrics": {
+  "run_id": "run_20261206_074409_mock_dad9",
+  "model": "mock",
+  "model_label": "Mock VLM (simulated - not a real model)",
+  "model_kind": "simulated",
+  "dataset_id": "ds_42_6fc7bc",
+  "n": 381,
+  "correct": 241,
+  "accuracy": 0.6325,
+  "accuracy_ci": [
+   0.583,
+   0.6794
+  ],
+  "by_tier": {
+   "extract": {
+    "n": 105,
+    "correct": 80,
+    "acc": 0.7619,
+    "ci": [
+     0.6721,
+     0.8332
+    ]
+   },
+   "lookup": {
+    "n": 96,
+    "correct": 71,
+    "acc": 0.7396,
+    "ci": [
+     0.6438,
+     0.8169
+    ]
+   },
+   "compute": {
+    "n": 96,
+    "correct": 49,
+    "acc": 0.5104,
+    "ci": [
+     0.412,
+     0.6081
+    ]
+   },
+   "verify": {
+    "n": 36,
+    "correct": 23,
+    "acc": 0.6389,
+    "ci": [
+     0.4757,
+     0.7752
+    ]
+   },
+   "abstain": {
+    "n": 48,
+    "correct": 18,
+    "acc": 0.375,
+    "ci": [
+     0.2522,
+     0.5164
+    ]
+   }
+  },
+  "by_layout": {
+   "classic": {
+    "n": 127,
+    "correct": 79,
+    "acc": 0.622,
+    "ci": [
+     0.5353,
+     0.7016
+    ]
+   },
+   "modern": {
+    "n": 127,
+    "correct": 87,
+    "acc": 0.685,
+    "ci": [
+     0.5998,
+     0.7594
+    ]
+   },
+   "thermal": {
+    "n": 127,
+    "correct": 75,
+    "acc": 0.5906,
+    "ci": [
+     0.5036,
+     0.6722
+    ]
+   }
+  },
+  "by_lang": {
+   "bi": {
+    "n": 202,
+    "correct": 128,
+    "acc": 0.6337,
+    "ci": [
+     0.5653,
+     0.697
+    ]
+   },
+   "en": {
+    "n": 179,
+    "correct": 113,
+    "acc": 0.6313,
+    "ci": [
+     0.5585,
+     0.6985
+    ]
+   }
+  },
+  "by_numfmt": {
+   "indian": {
+    "n": 169,
+    "correct": 112,
+    "acc": 0.6627,
+    "ci": [
+     0.5885,
+     0.7297
+    ]
+   },
+   "western": {
+    "n": 212,
+    "correct": 129,
+    "acc": 0.6085,
+    "ci": [
+     0.5414,
+     0.6717
+    ]
+   }
+  },
+  "by_damage": {
+   "clean": {
+    "n": 127,
+    "correct": 89,
+    "acc": 0.7008,
+    "ci": [
+     0.6162,
+     0.7736
+    ]
+   },
+   "medium": {
+    "n": 254,
+    "correct": 152,
+    "acc": 0.5984,
+    "ci": [
+     0.5371,
+     0.6568
+    ]
+   }
+  },
+  "by_template": {
+   "q_abstain_eway": {
+    "n": 3,
+    "correct": 1,
+    "acc": 0.3333,
+    "ci": [
+     0.0615,
+     0.7923
+    ]
+   },
+   "q_abstain_occluded": {
+    "n": 39,
+    "correct": 15,
+    "acc": 0.3846,
+    "ci": [
+     0.2489,
+     0.541
+    ]
+   },
+   "q_abstain_po": {
+    "n": 6,
+    "correct": 2,
+    "acc": 0.3333,
+    "ci": [
+     0.0968,
+     0.7
+    ]
+   },
+   "q_buyer_gstin": {
+    "n": 12,
+    "correct": 10,
+    "acc": 0.8333,
+    "ci": [
+     0.552,
+     0.953
+    ]
+   },
+   "q_buyer_name": {
+    "n": 12,
+    "correct": 9,
+    "acc": 0.75,
+    "ci": [
+     0.4677,
+     0.9111
+    ]
+   },
+   "q_date": {
+    "n": 12,
+    "correct": 10,
+    "acc": 0.8333,
+    "ci": [
+     0.552,
+     0.953
+    ]
+   },
+   "q_grand_total": {
+    "n": 12,
+    "correct": 5,
+    "acc": 0.4167,
+    "ci": [
+     0.1933,
+     0.6805
+    ]
+   },
+   "q_gst_rate_of_item": {
+    "n": 24,
+    "correct": 18,
+    "acc": 0.75,
+    "ci": [
+     0.551,
+     0.88
+    ]
+   },
+   "q_hsn_of_line": {
+    "n": 24,
+    "correct": 21,
+    "acc": 0.875,
+    "ci": [
+     0.69,
+     0.9566
+    ]
+   },
+   "q_intra_state": {
+    "n": 15,
+    "correct": 6,
+    "acc": 0.4,
+    "ci": [
+     0.1982,
+     0.6425
+    ]
+   },
+   "q_invoice_no": {
+    "n": 12,
+    "correct": 6,
+    "acc": 0.5,
+    "ci": [
+     0.2538,
+     0.7462
+    ]
+   },
+   "q_most_expensive_line": {
+    "n": 24,
+    "correct": 14,
+    "acc": 0.5833,
+    "ci": [
+     0.3883,
+     0.7553
+    ]
+   },
+   "q_n_items": {
+    "n": 21,
+    "correct": 10,
+    "acc": 0.4762,
+    "ci": [
+     0.2834,
+     0.6763
+    ]
+   },
+   "q_place_of_supply": {
+    "n": 12,
+    "correct": 11,
+    "acc": 0.9167,
+    "ci": [
+     0.6461,
+     0.9851
+    ]
+   },
+   "q_po_number": {
+    "n": 6,
+    "correct": 3,
+    "acc": 0.5,
+    "ci": [
+     0.1876,
+     0.8124
+    ]
+   },
+   "q_qty_of_item": {
+    "n": 24,
+    "correct": 18,
+    "acc": 0.75,
+    "ci": [
+     0.551,
+     0.88
+    ]
+   },
+   "q_rate_of_item": {
+    "n": 24,
+    "correct": 14,
+    "acc": 0.5833,
+    "ci": [
+     0.3883,
+     0.7553
+    ]
+   },
+   "q_seller_gstin": {
+    "n": 12,
+    "correct": 12,
+    "acc": 1.0,
+    "ci": [
+     0.7575,
+     1.0
+    ]
+   },
+   "q_tax_on_item": {
+    "n": 18,
+    "correct": 10,
+    "acc": 0.5556,
+    "ci": [
+     0.3372,
+     0.7544
+    ]
+   },
+   "q_taxable_excl_item": {
+    "n": 18,
+    "correct": 9,
+    "acc": 0.5,
+    "ci": [
+     0.2903,
+     0.7097
+    ]
+   },
+   "q_total_tax": {
+    "n": 12,
+    "correct": 11,
+    "acc": 0.9167,
+    "ci": [
+     0.6461,
+     0.9851
+    ]
+   },
+   "q_vehicle_no": {
+    "n": 3,
+    "correct": 3,
+    "acc": 1.0,
+    "ci": [
+     0.4385,
+     1.0
+    ]
+   },
+   "q_verify_gstin": {
+    "n": 12,
+    "correct": 8,
+    "acc": 0.6667,
+    "ci": [
+     0.3906,
+     0.8619
+    ]
+   },
+   "q_verify_tax_split": {
+    "n": 12,
+    "correct": 5,
+    "acc": 0.4167,
+    "ci": [
+     0.1933,
+     0.6805
+    ]
+   },
+   "q_verify_total": {
+    "n": 12,
+    "correct": 10,
+    "acc": 0.8333,
+    "ci": [
+     0.552,
+     0.953
+    ]
+   }
+  },
+  "consistency": {
+   "groups": 127,
+   "consistent": 33,
+   "consistent_rate": 0.2598,
+   "agreement_rate": 0.2756,
+   "by_template": {
+    "q_abstain_eway": {
+     "groups": 1,
+     "consistent_rate": 0.0
+    },
+    "q_abstain_occluded": {
+     "groups": 13,
+     "consistent_rate": 0.0
+    },
+    "q_abstain_po": {
+     "groups": 2,
+     "consistent_rate": 0.0
+    },
+    "q_buyer_gstin": {
+     "groups": 4,
+     "consistent_rate": 0.5
+    },
+    "q_buyer_name": {
+     "groups": 4,
+     "consistent_rate": 0.25
+    },
+    "q_date": {
+     "groups": 4,
+     "consistent_rate": 0.5
+    },
+    "q_grand_total": {
+     "groups": 4,
+     "consistent_rate": 0.0
+    },
+    "q_gst_rate_of_item": {
+     "groups": 8,
+     "consistent_rate": 0.25
+    },
+    "q_hsn_of_line": {
+     "groups": 8,
+     "consistent_rate": 0.625
+    },
+    "q_intra_state": {
+     "groups": 5,
+     "consistent_rate": 0.0
+    },
+    "q_invoice_no": {
+     "groups": 4,
+     "consistent_rate": 0.0
+    },
+    "q_most_expensive_line": {
+     "groups": 8,
+     "consistent_rate": 0.125
+    },
+    "q_n_items": {
+     "groups": 7,
+     "consistent_rate": 0.0
+    },
+    "q_place_of_supply": {
+     "groups": 4,
+     "consistent_rate": 0.75
+    },
+    "q_po_number": {
+     "groups": 2,
+     "consistent_rate": 0.0
+    },
+    "q_qty_of_item": {
+     "groups": 8,
+     "consistent_rate": 0.25
+    },
+    "q_rate_of_item": {
+     "groups": 8,
+     "consistent_rate": 0.25
+    },
+    "q_seller_gstin": {
+     "groups": 4,
+     "consistent_rate": 1.0
+    },
+    "q_tax_on_item": {
+     "groups": 6,
+     "consistent_rate": 0.3333
+    },
+    "q_taxable_excl_item": {
+     "groups": 6,
+     "consistent_rate": 0.0
+    },
+    "q_total_tax": {
+     "groups": 4,
+     "consistent_rate": 0.75
+    },
+    "q_vehicle_no": {
+     "groups": 1,
+     "consistent_rate": 1.0
+    },
+    "q_verify_gstin": {
+     "groups": 4,
+     "consistent_rate": 0.25
+    },
+    "q_verify_tax_split": {
+     "groups": 4,
+     "consistent_rate": 0.0
+    },
+    "q_verify_total": {
+     "groups": 4,
+     "consistent_rate": 0.5
+    }
+   }
+  },
+  "abstention": {
+   "n": 48,
+   "correct_abstain_rate": 0.375,
+   "hallucination_rate": 0.625,
+   "over_abstain_rate": 0.0571
+  },
+  "tamper": {
+   "n": 36,
+   "n_tampered": 18,
+   "n_clean": 18,
+   "detected_rate": 0.6111,
+   "false_alarm_rate": 0.3333,
+   "by_anomaly": {
+    "invalid_gstin": {
+     "n": 6,
+     "detected_rate": 0.5
+    },
+    "total_mismatch": {
+     "n": 6,
+     "detected_rate": 0.8333
+    },
+    "wrong_tax_split": {
+     "n": 6,
+     "detected_rate": 0.5
+    }
+   }
+  },
+  "heatmap": {
+   "rows": "tier",
+   "cols": "damage",
+   "row_labels": [
+    "extract",
+    "lookup",
+    "compute",
+    "verify",
+    "abstain"
+   ],
+   "col_labels": [
+    "clean",
+    "medium"
+   ],
+   "cells": [
+    [
+     0.7714,
+     0.7571
+    ],
+    [
+     0.9375,
+     0.6406
+    ],
+    [
+     0.5938,
+     0.4688
+    ],
+    [
+     0.6667,
+     0.625
+    ],
+    [
+     0.3125,
+     0.4062
+    ]
+   ],
+   "n": [
+    [
+     35,
+     70
+    ],
+    [
+     32,
+     64
+    ],
+    [
+     32,
+     64
+    ],
+    [
+     12,
+     24
+    ],
+    [
+     16,
+     32
+    ]
+   ]
+  },
+  "errors": 0,
+  "latency_ms": {
+   "p50": 0.0,
+   "p95": 0.0
+  }
+ }
+}

@@ -137,3 +137,45 @@ Prompt instructs: answer only the value; if not visible or not determinable repl
 - `GET  /api/runs/{id}` → `{run, metrics|null, progress:{done,total}, status:'running'|'done'|'error'}`
 - `GET  /api/runs/{id}/results?correct=&tier=&offset=&limit=` → `{total, results:[{...result, item}]}`
 - `GET  /api/compare?runs=a,b` → side-by-side metrics
+
+---
+## ADDENDUM A — Chart task family (GST analytics charts)
+Purpose: cover the canonical "chart with known values" visual task, in the GST domain.
+- Config key `families`: list of `"invoice"` and/or `"chart"`; default `["invoice","chart"]`. Config key `n_charts` (default 24).
+- Chart data is derived deterministically from the dataset's invoice batch (and seed): e.g. monthly GST collected (bar/line),
+  CGST/SGST/IGST by state (grouped bar), tax share by GST slab (pie), top HSN codes by taxable value (horizontal bar).
+- Every task item gets a top-level `"family": "invoice" | "chart"` (invoice items too). Chart items:
+  `variant = {"family":"chart","layout": <chart_type: bar|hbar|line|pie|grouped>, "lang":"en", "numfmt": indian|western,
+  "damage": ..., "palette": default|colorblind|mono, "labels": true|false, "regime": ...}` — `layout` holds the chart type so
+  existing filters keep working. Group = same chart data + template across style variants (metamorphic).
+- Tiers: extract (read a data-labelled value; title/axis), lookup (value for named category, labels on), compute (argmax/argmin
+  with ≥5% margin, difference between two bars, count of categories, trend direction up/down/flat, sum), verify (chart subtitle
+  states a total — "Does the stated total match the bars?" balanced 50/50, tamper = stated total off), abstain (category not
+  present / legend occluded, same wording as answerable lookups).
+- Value-reading WITHOUT data labels: answer type `number` with `"tolerance": <abs value>` in `answer` (derived from axis tick
+  spacing, e.g. 5% of the axis range); scoring must honour `answer.tolerance` when present. With labels: exact.
+- Validation: dual_calc (recompute from chart data independently), unique (margin), visible (label text ≥ 9px, legend present),
+  blind, determinism — same gates, recorded identically. Render with matplotlib (Agg backend), fixed DPI, fixed fonts, no
+  timestamps in metadata → byte-deterministic PNG.
+- metrics.json gains `by_family`.
+
+## ADDENDUM B — GSTIN checker
+`POST /api/gstin/check` body `{"gstin": "27AAPFU0939F1ZV"}` →
+```json
+{"input": "...", "normalized": "27AAPFU0939F1ZV", "valid": true,
+ "checks": [{"id":"length","label":"15 characters","passed":true,"detail":"..."},
+            {"id":"charset","label":"A-Z, 0-9 only",...}, {"id":"state_code","label":"Valid state/UT code",...},
+            {"id":"pan","label":"PAN structure (AAAAA9999A)",...}, {"id":"entity_type","label":"PAN holder type",...},
+            {"id":"entity_number","label":"Registration number 1-9/A-Z",...}, {"id":"z","label":"14th char is Z",...},
+            {"id":"checksum","label":"Check digit (mod-36)",...}],
+ "state": {"code":"27","name":"Maharashtra"}, "pan": "AAPFU0939F",
+ "entity_type": {"code":"F","label":"Firm / LLP"}, "registration_number": "1",
+ "checksum": {"expected":"V","actual":"V"},
+ "existence": {"status":"not_checked","provider":null,
+               "detail":"Format and checksum only. Registry lookup needs a GSP / GST verification API (set GSTIN_VERIFY_URL and GSTIN_VERIFY_KEY). The public portal services.gst.gov.in requires a captcha and is not automated."}}
+```
+`existence.status`: `not_checked | active | cancelled | suspended | not_found | error`. Provider is pluggable via env
+`GSTIN_VERIFY_URL` (template with `{gstin}`) + `GSTIN_VERIFY_KEY` (Bearer) + optional `GSTIN_VERIFY_STATUS_PATH` (dot path to status
+field in JSON response); never scrape the portal, never bypass captchas. All 38 state/UT codes (01–38, plus 97 Other Territory, 99 Centre Jurisdiction).
+`POST /api/gstin/batch` `{"gstins":[...]}` (≤ 200) → list of the above. `GET /api/gstin/examples` → a few valid + invalid samples
+(generated, with reasons).

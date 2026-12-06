@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, imageUrl, isOffline } from '../api'
 import { CIBars, Empty, ErrorState, Heatmap, KindStamp, Loading, Rate, Thumb, TierTag, kindOf } from '../components'
-import { Link, answerText, errMsg, pct, setQuery, useAsync, useInterval, useLocation, when } from '../lib'
+import { Link, answerText, errMsg, pct, setQuery, useAsync, useInterval, useLocation, variantText, when } from '../lib'
 import type { Metrics, ModelInfo, RunState } from '../types'
 
 export default function Evaluate() {
@@ -191,8 +191,17 @@ function Breakdown({ m }: { m: Metrics }) {
           <CIBars data={m.by_tier} order={['extract', 'lookup', 'compute', 'verify', 'abstain']} />
         </section>
       </div>
+      {m.by_family && Object.keys(m.by_family).length > 0 && (
+        <div className="eval-grid">
+          <section>
+            <div className="panel-title">By task family · 95% CI</div>
+            <CIBars data={m.by_family} order={['invoice', 'chart']} />
+            <p className="small muted" style={{ marginTop: 10 }}>Chart values read without data labels are scored within an axis-based tolerance; labelled values must match exactly.</p>
+          </section>
+        </div>
+      )}
       <div className="eval-grid">
-        <section><div className="panel-title">By layout</div><CIBars data={m.by_layout} order={['classic', 'modern', 'thermal']} /></section>
+        <section><div className="panel-title">By layout{m.by_family?.chart ? ' / chart type' : ''}</div><CIBars data={m.by_layout} order={['classic', 'modern', 'thermal', 'bar', 'hbar', 'line', 'pie', 'grouped']} /></section>
         <section><div className="panel-title">By language</div><CIBars data={m.by_lang} order={['en', 'bi']} /></section>
         <section><div className="panel-title">By number grouping</div><CIBars data={m.by_numfmt} order={['indian', 'western']} /></section>
       </div>
@@ -251,7 +260,7 @@ function Failures({ runId }: { runId: string }) {
                       <dt>Model</dt><dd className="got">{r.error ? `error: ${r.error}` : r.raw || '(empty)'}</dd>
                     </dl>
                     <div className="small muted" style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                      <span>{it ? `${it.variant.layout} · ${it.variant.lang} · ${it.variant.damage}` : ''}</span>
+                      <span>{it ? variantText(it) : ''}</span>
                       {it && <Link to={`/explore/${it.dataset_id}?item=${encodeURIComponent(it.item_id)}`}>Inspect</Link>}
                     </div>
                   </div>

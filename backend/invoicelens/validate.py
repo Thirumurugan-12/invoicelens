@@ -11,7 +11,9 @@ import re
 from collections import Counter, defaultdict
 
 from . import calc_independent as ci
+from . import gst
 from .questions import TEMPLATES
+from .scoring import norm_text
 
 MIN_TEXT_PX = 9
 BLIND_FLAG = 0.6
@@ -40,10 +42,44 @@ def check_dual_calc(item: dict, inv: dict) -> tuple[bool, str]:
     ok = _same(item["answer"]["value"], indep)
     if not ok:
         return False, f"dual_calc_mismatch:{item['answer']['value']}!={indep}"
+    lok, why = check_labels(item, invoice_label_options(inv))
+    if not lok:
+        return False, why
     v = ci.verify_invoice(inv)
     if not v["ok"]:
         return False, "invoice_inconsistent:" + v["mismatches"][0]
     return True, ""
+
+
+def check_labels(item: dict, options: list) -> tuple[bool, str]:
+    """For text answers the scorer also accepts ``answer.display`` and every
+    ``answer.aliases`` entry, but only ``answer.value`` is recomputed. Reject an item
+    whose display or alias names a *different* answer option on the page (another
+    line, state, chart category ...). ``options`` is a list of sets of surface forms,
+    one set per option. Added after mutation testing showed such labels survived."""
+    a = item["answer"]
+    if a.get("type") != "text" or a.get("value") is None:
+        return True, ""
+    v = norm_text(a["value"])
+    others: set[str] = set()
+    for forms in options:
+        nf = {norm_text(f) for f in forms if f}
+        if v not in nf:
+            others |= nf
+    others.discard("")
+    for lab in [a.get("display")] + list(a.get("aliases") or []):
+        if lab and norm_text(lab) in others:
+            return False, f"label_names_other_option:{lab}"
+    return True, ""
+
+
+def invoice_label_options(inv: dict) -> list:
+    opts = [{code, name, hi} for code, (name, hi) in gst.STATE_BY_CODE.items()]
+    opts += [{it["description"]} for it in inv["printed_items"]]
+    opts += [{str(it["hsn"])} for it in inv["printed_items"]]
+    opts += [{inv["seller"]["name"]}, {inv["buyer"]["name"]}, {inv["invoice_no"]}]
+    opts += [{inv[f]} for f in ("po_number", "vehicle_no") if inv.get(f)]
+    return opts
 
 
 def check_gstin(item: dict, inv: dict) -> tuple[bool, str]:
@@ -131,14 +167,16 @@ def blind_baseline(items: list[dict]) -> dict:
     """Majority-answer accuracy per template, computed without the image. One vote per
     group (invoice x template) so multi-variant groups are not over-counted."""
     by_t: dict[str, dict] = defaultdict(dict)
+    tier_of: dict[str, str] = {}
     for it in items:
         by_t[it["template_id"]][it["group_id"]] = _answer_key(it["answer"])
+        tier_of[it["template_id"]] = it["tier"]
     out = {}
     for tid, groups in sorted(by_t.items()):
         cnt = Counter(groups.values())
         maj, n_maj = cnt.most_common(1)[0]
         acc = n_maj / len(groups)
-        tier = TEMPLATES[tid].tier
+        tier = tier_of[tid]
         exempt = tier == "abstain"
         out[tid] = {"tier": tier, "n_groups": len(groups), "majority_answer": maj if not isinstance(maj, float) else maj,
                     "baseline_acc": round(acc, 4), "exempt": exempt,

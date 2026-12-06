@@ -12,9 +12,10 @@ from invoicelens import factory, generator, gst, perturb, questions, render, val
 
 SMALL = {"seed": 7, "n_invoices": 10, "layouts": ["classic", "modern", "thermal"], "langs": ["en", "bi"],
          "numfmts": ["indian", "western"], "damages": ["clean", "light", "medium", "heavy"],
-         "anomaly_rate": 0.4, "variants_per_invoice": 3, "include_abstain": True}
+         "anomaly_rate": 0.4, "variants_per_invoice": 3, "include_abstain": True,
+         "families": ["invoice"]}
 
-ITEM_KEYS = {"item_id", "dataset_id", "invoice_id", "group_id", "template_id", "tier", "question", "answer",
+ITEM_KEYS = {"family", "item_id", "dataset_id", "invoice_id", "group_id", "template_id", "tier", "question", "answer",
              "variant", "image", "required_fields", "anomaly", "difficulty", "validation"}
 
 

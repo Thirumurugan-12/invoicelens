@@ -17,6 +17,10 @@ services:
       GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
       GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
       CLOUDSDK_CONFIG: /gcloud
+      # Optional GSTIN registry lookup through a GSP / GST verification API (never the captcha'd portal)
+      GSTIN_VERIFY_URL: ${GSTIN_VERIFY_URL:-}
+      GSTIN_VERIFY_KEY: ${GSTIN_VERIFY_KEY:-}
+      GSTIN_VERIFY_STATUS_PATH: ${GSTIN_VERIFY_STATUS_PATH:-status}
     volumes:
       - invoicelens-data:/data
       # read-only gcloud config so google-auth can find application_default_credentials.json

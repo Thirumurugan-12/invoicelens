@@ -1,0 +1,9 @@
+$ cd backend && .venv/bin/python -m invoicelens determinism ds_2026_8b3bce --out ../samples
+# run at 2026-12-06T09:47:04Z on Darwin arm64, Python 3.12.0
+{
+  "identical": true,
+  "n_checked": 94,
+  "mismatches": []
+} 
+(8.9s)
+exit code: 0

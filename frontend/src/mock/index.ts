@@ -6,6 +6,8 @@ import type {
 } from '../types'
 import { registerMockImage } from '../api'
 import fixtures from './fixtures.json'
+import { CHART_TEMPLATES, chartSvg, makeChart, type ChartVariant, type MockChart } from './charts'
+import { checkGstin, examples as gstinExamples } from './gstin'
 
 // ---------- deterministic PRNG ----------
 function mulberry(seed: number) {
@@ -125,7 +127,7 @@ const TEMPLATES: Tpl[] = [
 ]
 
 // ---------- dataset build ----------
-interface MockDataset { manifest: Manifest; validation: Validation; items: Item[]; invoices: Map<string, Invoice> }
+interface MockDataset { manifest: Manifest; validation: Validation; items: Item[]; invoices: Map<string, Invoice>; charts: Map<string, MockChart> }
 const DATASETS = new Map<string, MockDataset>()
 
 function build(cfg: DatasetConfig, id: string, created_at: string): MockDataset {
@@ -136,7 +138,11 @@ function build(cfg: DatasetConfig, id: string, created_at: string): MockDataset 
   const numfmts = cfg.numfmts.length ? cfg.numfmts : (['indian'] as NumFmt[])
   const damages = cfg.damages.length ? cfg.damages : (['clean'] as Damage[])
   let rejected = 0
-  for (let i = 0; i < cfg.n_invoices; i++) {
+  // Configs without `families` mimic datasets built before ADDENDUM A: no family field anywhere.
+  const tagged = Array.isArray(cfg.families)
+  const fams = cfg.families ?? ['invoice']
+  const fam = tagged ? { family: 'invoice' as const } : {}
+  for (let i = 0; i < (fams.includes('invoice') ? cfg.n_invoices : 0); i++) {
     const inv = makeInvoice(i, cfg.seed)
     invoices.set(inv.invoice_id, inv)
     const r = mulberry(cfg.seed * 77 + i)
@@ -152,7 +158,7 @@ function build(cfg: DatasetConfig, id: string, created_at: string): MockDataset 
         const img = `images/${inv.invoice_id}-${v.layout}-${v.lang}-${v.numfmt}-${v.damage}.png`
         items.push({
           item_id: `${inv.invoice_id}-${t.id}-${v.layout}-${v.lang}-${v.numfmt}-${v.damage}`,
-          dataset_id: id, invoice_id: inv.invoice_id, group_id: `${inv.invoice_id}:${t.id}`, template_id: t.id,
+          dataset_id: id, invoice_id: inv.invoice_id, group_id: `${inv.invoice_id}:${t.id}`, template_id: t.id, ...fam,
           tier: t.tier, question: t.q(inv), answer: t.a(inv, v.numfmt), variant: v, image: img,
           required_fields: t.fields, anomaly: inv.anomaly, difficulty: { n_items: inv.printed_items!.length, damage: v.damage },
           validation: { passed: true, checks: { dual_calc: true, visible: true, unique: true, gstin: true } },
@@ -160,10 +166,37 @@ function build(cfg: DatasetConfig, id: string, created_at: string): MockDataset 
       }
     }
   }
+  const charts = new Map<string, MockChart>()
+  if (fams.includes('chart')) {
+    const palettes = ['default', 'colorblind', 'mono']
+    for (let i = 0; i < (cfg.n_charts ?? 24); i++) {
+      const r = mulberry(cfg.seed * 131 + i)
+      const c = makeChart(i, r)
+      charts.set(c.chart_id, c)
+      const variants: ChartVariant[] = [0, 1, 2].map((k) => ({
+        family: 'chart', layout: c.type, lang: 'en', numfmt: numfmts[(i + k) % numfmts.length], damage: damages[(i + k) % damages.length],
+        palette: palettes[(i + k) % 3], labels: k !== 1, regime: cfg.regime,
+      }))
+      for (const t of CHART_TEMPLATES) {
+        if (t.only && !t.only.includes(c.type)) continue
+        if (t.tier === 'abstain' && !cfg.include_abstain) continue
+        if (r() < 0.03) { rejected++; continue }
+        for (const v of variants) {
+          const tag = `${c.type}-${v.palette}-${v.labels ? 'labels' : 'nolabels'}-${v.numfmt}-${v.damage}`
+          items.push({
+            item_id: `${c.chart_id}-${t.id}-${tag}`, dataset_id: id, invoice_id: c.chart_id, chart_id: c.chart_id, family: 'chart',
+            group_id: `${c.chart_id}:${t.id}`, template_id: t.id, tier: t.tier, question: t.q(c), answer: t.a(c, v), variant: v,
+            image: `images/${c.chart_id}-${tag}.png`, required_fields: t.fields, anomaly: t.anomalyAware && c.tampered ? 'total_mismatch' : null,
+            difficulty: { damage: v.damage }, validation: { passed: true, checks: { dual_calc: true, visible: true, unique: true } },
+          })
+        }
+      }
+    }
+  }
   const count = (key: (i: Item) => string) => items.reduce<Record<string, number>>((m, it) => { const k = key(it); m[k] = (m[k] ?? 0) + 1; return m }, {})
   const manifest: Manifest = {
     dataset_id: id, created_at, config: cfg, n_items: items.length, n_invoices: cfg.n_invoices, n_rejected: rejected,
-    counts: { by_tier: count((i) => i.tier), by_layout: count((i) => i.variant.layout), by_lang: count((i) => i.variant.lang), by_numfmt: count((i) => i.variant.numfmt), by_damage: count((i) => i.variant.damage) },
+    counts: { by_tier: count((i) => i.tier), by_layout: count((i) => i.variant.layout), by_lang: count((i) => i.variant.lang), by_numfmt: count((i) => i.variant.numfmt), by_damage: count((i) => i.variant.damage), ...(tagged ? { by_family: count((i) => i.family ?? 'invoice') } : {}) },
     content_hash: (hash(JSON.stringify(cfg)).toString(16) + hash(id + 'x').toString(16)).padEnd(16, '0') + 'a3f9c2e1b7d04e58',
   }
   const total = items.length + rejected
@@ -180,7 +213,7 @@ function build(cfg: DatasetConfig, id: string, created_at: string): MockDataset 
     rejected_by_reason: { visible: Math.max(0, rejected - 2), unique: Math.min(1, rejected), dual_calc: Math.min(1, rejected) },
     blind: { flagged_templates: ['q_tax_type'] },
   }
-  return { manifest, validation, items, invoices }
+  return { manifest, validation, items, invoices, charts }
 }
 
 for (const d of fixtures.datasets) DATASETS.set(d.dataset_id, build(d.config as DatasetConfig, d.dataset_id, d.created_at))
@@ -197,7 +230,7 @@ const BASE: Record<string, Record<Tier, number>> = {
 
 }
 const DMG: Record<string, number> = { clean: 0, light: 0.04, medium: 0.12, heavy: 0.3 }
-const LAYOUT_PEN: Record<string, number> = { classic: 0, modern: 0.02, thermal: 0.09 }
+const LAYOUT_PEN: Record<string, number> = { classic: 0, modern: 0.02, thermal: 0.09, bar: 0.03, hbar: 0.04, line: 0.08, pie: 0.06, grouped: 0.14 }
 
 function simulate(model: string, item: Item): ResultRow {
   const r = mulberry(hash(model + item.item_id))
@@ -261,6 +294,7 @@ function metricsFor(info: RunInfo, rows: ResultRow[]): Metrics {
     accuracy: rows.filter((r) => r.correct).length / Math.max(1, rows.length),
     by_tier: by((i) => i.tier), by_layout: by((i) => i.variant.layout), by_lang: by((i) => i.variant.lang),
     by_numfmt: by((i) => i.variant.numfmt), by_damage: by((i) => i.variant.damage),
+    ...(rows.some((r) => r.item!.family) ? { by_family: by((i) => i.family ?? 'invoice') } : {}),
     consistency: { groups: multi.length, consistent_rate: multi.length ? consistent / multi.length : 0 },
     abstention: { n: abst.length, correct_abstain_rate: abst.filter((r) => r.correct).length / Math.max(1, abst.length), hallucination_rate: abst.filter((r) => !r.abstained).length / Math.max(1, abst.length) },
     tamper: { n: verifyTampered.length + verifyClean.length, detected_rate: verifyTampered.filter((r) => r.correct).length / Math.max(1, verifyTampered.length), false_alarm_rate: verifyClean.filter((r) => !r.correct).length / Math.max(1, verifyClean.length) },
@@ -368,6 +402,11 @@ function invoiceSvg(inv: Invoice, layout: string, lang: string, nf: NumFmt, dama
 
 registerMockImage((item) => {
   const ds = DATASETS.get(item.dataset_id)
+  const cm = item.image.match(/images\/(CHART\d+)-(\w+)-(\w+)-(labels|nolabels)-(\w+)-(\w+)\.png/)
+  if (ds && cm) {
+    const c = ds.charts.get(cm[1])
+    return c ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(chartSvg(c, { palette: cm[3], labels: cm[4] === 'labels', numfmt: cm[5] as NumFmt, damage: cm[6] as Damage })) : ''
+  }
   const m = item.image.match(/images\/(INV\d+)-(\w+)-(\w+)-(\w+)-(\w+)\.png/)
   if (!ds || !m) return ''
   const inv = ds.invoices.get(m[1])
@@ -403,6 +442,8 @@ export async function mockRequest(method: string, fullPath: string, body?: unkno
     if (seg[2] === 'determinism') { await delay(1200); return { identical: true, n_checked: ds.items.length, mismatches: [], content_hash: ds.manifest.content_hash } }
     if (seg[2] === 'items' && seg.length === 3) {
       let xs = ds.items
+      const fq = q.get('family')
+      if (fq) xs = xs.filter((i) => (i.family ?? 'invoice') === fq)
       for (const k of ['tier', 'layout', 'damage', 'lang', 'numfmt'] as const) {
         const v = q.get(k)
         if (v) xs = xs.filter((i) => (k === 'tier' ? i.tier : i.variant[k]) === v)
@@ -437,6 +478,15 @@ export async function mockRequest(method: string, fullPath: string, body?: unkno
       if (t) xs = xs.filter((r) => r.item!.tier === t)
       const off = Number(q.get('offset') ?? 0), lim = Number(q.get('limit') ?? 50)
       return { total: xs.length, results: xs.slice(off, off + lim) }
+    }
+  }
+  if (seg[0] === 'gstin') {
+    if (seg[1] === 'examples') return gstinExamples()
+    if (seg[1] === 'check') return checkGstin(String((body as { gstin?: string })?.gstin ?? ''))
+    if (seg[1] === 'batch') {
+      const gs = ((body as { gstins?: string[] })?.gstins ?? [])
+      if (gs.length > 200) fail('At most 200 GSTINs per batch')
+      return gs.map(checkGstin)
     }
   }
   if (seg[0] === 'compare') {

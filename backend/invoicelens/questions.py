@@ -383,6 +383,7 @@ def build_item(inv: dict, template_id: str, params: dict, variant: dict, image_r
     return {
         "item_id": f"{inv['invoice_id']}-{template_id}-{variant_key(variant)}",
         "dataset_id": dataset_id,
+        "family": "invoice",
         "invoice_id": inv["invoice_id"],
         "group_id": f"{inv['invoice_id']}:{template_id}",
         "template_id": template_id,

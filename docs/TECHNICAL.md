@@ -60,7 +60,7 @@ Answers are **computed from the source data, never read from pixels**. Then each
 | gstin | printed GSTIN checksum validity matches the intended anomaly. |
 | visible | every field the answer depends on lies fully inside the final damaged image, is not under an occlusion, and is ≥ 9 px tall. |
 | unique | argmax/argmin answers have a ≥ 5% winning margin; text answers are unambiguous on the page. |
-| blind | a text-only majority baseline per template. Templates scoring > 60% without the image are flagged. Verify answers are balanced exactly 50/50 per template. |
+| blind | a text-only majority baseline per template. Templates scoring > 60% without the image are flagged. Invoice verify answers are balanced exactly 50/50 per template; chart verify items are balanced across the dataset (±1 group in small sets). |
 | determinism | a full rebuild from `config.json` produces byte-identical JSONL and image SHA-256 hashes (219/219 files for a 40-invoice build). |
 
 Items that fail any of the first four gates go to `rejected.jsonl` with a reason. Unit tests show each gate
@@ -109,7 +109,7 @@ Truncated or failed API calls are counted as errors and reported separately. The
 wrong answers; reasoning models such as Muse Spark can spend their whole token budget thinking.
 
 ## 6. Engineering
-**Backend.** FastAPI on Python 3.12 with the `invoicelens` package; 119 pytest tests. Runs execute in the
+**Backend.** FastAPI on Python 3.12 with the `invoicelens` package; 179 pytest tests (log: `docs/validation/pytest.log`). Runs execute in the
 background with a thread pool, can resume, and support stratified `limit` sampling that keeps whole groups
 together.
 
@@ -122,7 +122,26 @@ boot it builds a demo dataset and baseline runs.
 **Determinism caveat.** Images are byte-identical within one environment. macOS and the Debian container use
 different system fonts, so hashes differ between them. Item JSON and answers are identical everywhere.
 
-## 7. Limitations and next steps
+## 7. Results (live models)
+The full table is in the README.
+
+| run | accuracy | made up a value on a hidden field | invalid-GSTIN caught | consistency |
+|---|---|---|---|---|
+| Muse Spark, stress set (466) | 98.1% | 0% | 90% | 96.8% |
+| Gemini 3 Flash (Vertex AI), stress set (466) | 96.4% | 8.3% | 70% | 94.1% |
+| Muse Spark, demo set (381) | 99.5% | 0% | 67% (2 checksum items ran out of reasoning budget) | 99.2% |
+| blind baseline, stress set | 37.6% | | | |
+| oracle, stress set | 100% | 0% | 100% | 100% |
+
+**Findings:**
+- Gemini makes up values for hidden fields.
+- Both models confuse GSTIN characters under damage: S/5, B/8, O/0.
+- Validating a checksum is the hardest tamper type for both.
+- Gemini is less accurate on Indian lakh grouping than on western grouping.
+
+Per-item results for every run are in `docs/results/*.results.jsonl`, and run metrics are in `docs/results/*.json`.
+
+## 8. Limitations and next steps
 - Invoices are synthetic. Next steps:
   - handwritten and phone-photo styles
   - e-way bills and credit notes
@@ -130,3 +149,69 @@ different system fonts, so hashes differ between them. Item JSON and answers are
 - Pillow without libraqm can't shape complex Devanagari conjuncts, so the labels are chosen to avoid them.
 - Adaptive hard-case search: generate new items near each model's failure boundary, for example the line count
   or damage level where accuracy falls below 50%.
+
+## 9. Tools, models and reused components
+
+**Validation evidence** lives in [`docs/validation/`](validation/):
+- [`mutation_report.md`](validation/mutation_report.md) / [`.json`](validation/mutation_report.json): gate and
+  scorer mutation testing (`python -m invoicelens mutate samples/datasets/<id> --n 200`). 25 corruption
+  operators over 200 accepted items; 2147/2147 non-equivalent gate mutants killed; 11/11 broken scorers exposed
+  by the oracle / blind / abstain-all / minimal-wrong / within-tolerance baselines. Two trust-boundary probes
+  (undeclared template dependency, source edited after rendering) are reported separately: the gates do not
+  see them by design. `tests/test_mutation.py` asserts a kill rate of at least 95 % on a 60-item sample.
+- [`validation_summary.md`](validation/validation_summary.md): gate pass/reject counts and run metrics
+  (oracle, blind, Muse Spark, Gemini).
+- [`pytest.log`](validation/pytest.log): the full suite, and [`determinism.log`](validation/determinism.log):
+  a full rebuild of the committed samples, byte-identical (94/94 files).
+- [`manual_fixes.md`](validation/manual_fixes.md): documented fixes, including one gate gap found by mutation
+  testing. Text answers' `display`/`aliases` were accepted by the scorer but never checked. `dual_calc` now
+  rejects a label that names another answer option (`validate.check_labels`).
+
+**AI coding agent.** InvoiceLens was built with **Claude Code** (Anthropic) as the AI coding agent, using
+subagents for parallel work (backend pipeline, frontend, evaluation, validation evidence). The team directed
+the design and made the product decisions, such as removing Stripe.
+
+**Models evaluated** (the subjects of the benchmark; neither model is used to generate or label data):
+| model | id | access |
+|---|---|---|
+| Meta Muse Spark | `muse-spark-1.1` | Meta Model API (OpenAI-compatible chat completions), `max_tokens` 4096, temperature 0 |
+| Google Gemini 3 Flash | `gemini-3-flash-preview` | Vertex AI `generateContent` (gcloud / Application Default Credentials), temperature 0 |
+
+The baselines `oracle`, `blind` and `mock` are deterministic code, not models. `mock` is labelled as simulated
+and used only to demo the UI.
+
+**Libraries.**
+- Backend: Python 3.12, FastAPI, uvicorn, pydantic, Pillow (invoice rendering and damage), matplotlib (chart
+  rendering), numpy, requests, httpx (test client), google-auth (Vertex AI tokens), pytest.
+- Frontend: React, Vite, TypeScript.
+- Deployment: Docker / docker compose, nginx.
+
+**Fonts.**
+- Invoices: system fonts with fallbacks, DejaVu Sans and Noto Sans / Noto Sans Mono / Noto Sans Devanagari in the
+  container; Arial, Helvetica and Menlo on macOS.
+- Charts: DejaVu Sans, bundled with matplotlib.
+- Dashboard: Spectral and IBM Plex Sans / Mono, self-hosted woff2, SIL Open Font License.
+
+**Data.** No third-party datasets. Every invoice, chart, image and label is generated by our code from a seed.
+The HSN catalogue, party names and addresses are small hand-written tables in `gst.py`.
+
+**Reused components.**
+- Published algorithms: the GSTIN mod-36 check character and the standard Indian GST rules (CGST+SGST for
+  intra-state, IGST for inter-state, rupee round-off).
+- Library primitives: Pillow's affine rotation, used so that boxes move with the pixels, and matplotlib's
+  renderer extents, used for chart bounding boxes.
+- No code was copied from other benchmark projects.
+
+**Core assumptions.**
+- **Synthetic data.** Invoices and charts are synthetic, with realistic layout, arithmetic and damage. They do
+  not reproduce any real supplier or document.
+- **Illustrative GST rates.** Slab assignments per HSN code (GST 2.0: 5/18/40; legacy: 5/12/18/28) are
+  plausible, not a legal reference. Answers depend only on the printed rate, so a mis-assigned slab cannot make a
+  label wrong.
+- **Determinism scope.** Item JSON and answers are identical on every machine. Image bytes are identical within
+  one environment (OS + font set + library versions). macOS and the Debian container produce different but
+  internally reproducible hashes.
+- **Ground truth comes from source data, not pixels.** The gates check the answer against an independent
+  recomputation from the source, and check that its evidence boxes are visible. They do not OCR the image. The
+  renderer is the single writer of printed fields, which ties the image to the source (see the trust-boundary
+  probes in the mutation report).

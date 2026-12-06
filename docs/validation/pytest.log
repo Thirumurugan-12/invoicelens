@@ -1,0 +1,197 @@
+$ cd backend && .venv/bin/python -m pytest tests -q -rA
+# run at 2026-12-06T09:51:03Z on Darwin arm64
+........................................................................ [ 40%]
+........................................................................ [ 80%]
+...................................                                      [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  <project>/backend/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+_____________________________ test_provider_errors _____________________________
+------------------------------ Captured log call -------------------------------
+WARNING  invoicelens.gstin:gstin_check.py:240 GSTIN lookup failed (gsp.example.com): TimeoutError
+=========================== short test summary info ============================
+PASSED tests/test_api.py::test_health_options_models
+PASSED tests/test_api.py::test_datasets_and_items
+PASSED tests/test_api.py::test_404s_and_400s
+PASSED tests/test_api.py::test_runs_flow
+PASSED tests/test_api.py::test_run_limit
+PASSED tests/test_api.py::test_unconfigured_live_model
+PASSED tests/test_api.py::test_determinism_endpoint_without_or_with_factory
+PASSED tests/test_charts.py::test_build_charts_deterministic_and_covers_kinds
+PASSED tests/test_charts.py::test_independent_recompute_matches_every_chart
+PASSED tests/test_charts.py::test_recompute_from_raw_invoices_by_hand
+PASSED tests/test_charts.py::test_render_twice_identical_bytes_all_types[monthly_gst]
+PASSED tests/test_charts.py::test_render_twice_identical_bytes_all_types[top_hsn]
+PASSED tests/test_charts.py::test_render_twice_identical_bytes_all_types[state_split]
+PASSED tests/test_charts.py::test_render_twice_identical_bytes_all_types[slab_share]
+PASSED tests/test_charts.py::test_render_twice_identical_bytes_all_types[state_share]
+PASSED tests/test_charts.py::test_no_overlapping_text
+PASSED tests/test_charts.py::test_number_formats
+PASSED tests/test_charts.py::test_trend_thresholds
+PASSED tests/test_charts.py::test_unique_margin_gate
+PASSED tests/test_charts.py::test_dual_calc_gate_catches_tampered_answer
+PASSED tests/test_charts.py::test_chart_dataset_schema
+PASSED tests/test_charts.py::test_answers_recomputed_independently
+PASSED tests/test_charts.py::test_group_answers_identical
+PASSED tests/test_charts.py::test_chart_verify_balance_and_anomaly
+PASSED tests/test_charts.py::test_chart_abstain
+PASSED tests/test_charts.py::test_chart_dataset_determinism
+PASSED tests/test_charts.py::test_blind_and_validation_summary
+PASSED tests/test_charts.py::test_both_families_and_metrics
+PASSED tests/test_charts.py::test_invoice_only_has_no_charts
+PASSED tests/test_charts.py::test_tolerance_scoring
+PASSED tests/test_charts.py::test_trend_scoring_up[up-True]
+PASSED tests/test_charts.py::test_trend_scoring_up[Increasing-True]
+PASSED tests/test_charts.py::test_trend_scoring_up[It rose.-True]
+PASSED tests/test_charts.py::test_trend_scoring_up[went up-True]
+PASSED tests/test_charts.py::test_trend_scoring_up[down-False]
+PASSED tests/test_charts.py::test_trend_scoring_up[flat-False]
+PASSED tests/test_charts.py::test_trend_scoring_up[decreasing-False]
+PASSED tests/test_charts.py::test_trend_scoring_flat_down
+PASSED tests/test_charts.py::test_category_aliases_score
+PASSED tests/test_charts.py::test_api_family_filter_and_config
+PASSED tests/test_gstin_check.py::test_known_valid
+PASSED tests/test_gstin_check.py::test_lowercase_and_spaces
+PASSED tests/test_gstin_check.py::test_bad_checksum
+PASSED tests/test_gstin_check.py::test_bad_state_code
+PASSED tests/test_gstin_check.py::test_all_official_state_codes
+PASSED tests/test_gstin_check.py::test_bad_pan_and_entity_type
+PASSED tests/test_gstin_check.py::test_entity_number_zero
+PASSED tests/test_gstin_check.py::test_missing_z
+PASSED tests/test_gstin_check.py::test_wrong_length_and_charset
+PASSED tests/test_gstin_check.py::test_agrees_with_independent_checksum
+PASSED tests/test_gstin_check.py::test_provider_active
+PASSED tests/test_gstin_check.py::test_provider_act_nested_path
+PASSED tests/test_gstin_check.py::test_provider_cancelled_and_suspended
+PASSED tests/test_gstin_check.py::test_provider_404
+PASSED tests/test_gstin_check.py::test_provider_errors
+PASSED tests/test_gstin_check.py::test_provider_skipped_when_invalid
+PASSED tests/test_gstin_check.py::test_not_configured_never_calls_network
+PASSED tests/test_gstin_check.py::test_api_check
+PASSED tests/test_gstin_check.py::test_api_batch
+PASSED tests/test_gstin_check.py::test_api_examples
+PASSED tests/test_metrics.py::test_wilson
+PASSED tests/test_metrics.py::test_oracle_is_perfect
+PASSED tests/test_metrics.py::test_consistency_vs_agreement
+PASSED tests/test_metrics.py::test_tamper_and_hallucination
+PASSED tests/test_metrics.py::test_blind_and_mock_deterministic
+PASSED tests/test_metrics.py::test_runner_end_to_end_and_resume
+PASSED tests/test_metrics.py::test_select_items_stratified
+PASSED tests/test_metrics.py::test_unconfigured_live_model_rejected
+PASSED tests/test_metrics.py::test_list_models_order_and_flags
+PASSED tests/test_models.py::test_muse_request_shape_and_temperature_fallback
+PASSED tests/test_models.py::test_muse_fallback_key_and_no_effort
+PASSED tests/test_models.py::test_retry_on_429_then_success
+PASSED tests/test_models.py::test_error_does_not_leak_key
+PASSED tests/test_models.py::test_anthropic_and_gemini_shapes
+PASSED tests/test_models.py::test_unconfigured_raises
+PASSED tests/test_models.py::test_gemini_vertex_mode
+PASSED tests/test_mutation.py::test_gate_kill_rate_at_least_95pct
+PASSED tests/test_mutation.py::test_scorer_mutants_all_exposed
+PASSED tests/test_mutation.py::test_check_labels_rejects_alias_naming_another_option
+PASSED tests/test_mutation.py::test_check_labels_rejects_display_naming_another_line
+PASSED tests/test_mutation.py::test_check_labels_accepts_own_aliases
+PASSED tests/test_mutation.py::test_chart_label_options_cover_categories_and_aliases
+PASSED tests/test_pipeline.py::test_gstin_known_valid
+PASSED tests/test_pipeline.py::test_gstin_invalid_and_agreement
+PASSED tests/test_pipeline.py::test_generator_deterministic
+PASSED tests/test_pipeline.py::test_dual_calc_agreement_300_seeds
+PASSED tests/test_pipeline.py::test_anomaly_semantics
+PASSED tests/test_pipeline.py::test_amount_in_words
+PASSED tests/test_pipeline.py::test_render_boxes[en-classic]
+PASSED tests/test_pipeline.py::test_render_boxes[en-modern]
+PASSED tests/test_pipeline.py::test_render_boxes[en-thermal]
+PASSED tests/test_pipeline.py::test_render_boxes[bi-classic]
+PASSED tests/test_pipeline.py::test_render_boxes[bi-modern]
+PASSED tests/test_pipeline.py::test_render_boxes[bi-thermal]
+PASSED tests/test_pipeline.py::test_damage_deterministic_and_boxes_follow
+PASSED tests/test_pipeline.py::test_rotation_box_math
+PASSED tests/test_pipeline.py::test_schema_conformance
+PASSED tests/test_pipeline.py::test_required_boxes_inside_image
+PASSED tests/test_pipeline.py::test_group_answers_identical_across_variants
+PASSED tests/test_pipeline.py::test_verify_balance
+PASSED tests/test_pipeline.py::test_abstain_items
+PASSED tests/test_pipeline.py::test_validation_gates_reject_bad_items
+PASSED tests/test_pipeline.py::test_unique_gate_margin
+PASSED tests/test_pipeline.py::test_dataset_determinism
+PASSED tests/test_pipeline.py::test_dataset_id_stable
+PASSED tests/test_pipeline.py::test_sweep_damage
+PASSED tests/test_pipeline.py::test_make_items_for_invoice_public_api
+PASSED tests/test_scoring.py::test_number_formats_correct[191023.00]
+PASSED tests/test_scoring.py::test_number_formats_correct[1,91,023.00]
+PASSED tests/test_scoring.py::test_number_formats_correct[191,023.00]
+PASSED tests/test_scoring.py::test_number_formats_correct[\u20b91,91,023.00]
+PASSED tests/test_scoring.py::test_number_formats_correct[\u20b9 1,91,023]
+PASSED tests/test_scoring.py::test_number_formats_correct[Rs. 1,91,023.00]
+PASSED tests/test_scoring.py::test_number_formats_correct[Rs.191023]
+PASSED tests/test_scoring.py::test_number_formats_correct[INR 191,023.00]
+PASSED tests/test_scoring.py::test_number_formats_correct[1,91,023/-]
+PASSED tests/test_scoring.py::test_number_formats_correct[Rs 1,91,023.00/-]
+PASSED tests/test_scoring.py::test_number_formats_correct[191023 rupees]
+PASSED tests/test_scoring.py::test_number_formats_correct[**\u20b91,91,023.00**]
+PASSED tests/test_scoring.py::test_number_formats_correct[Answer: 1,91,023.00]
+PASSED tests/test_scoring.py::test_number_formats_correct[The grand total is \u20b91,91,023.00.]
+PASSED tests/test_scoring.py::test_number_formats_correct[  191023.004 ]
+PASSED tests/test_scoring.py::test_number_wrong[191023.02]
+PASSED tests/test_scoring.py::test_number_wrong[191024]
+PASSED tests/test_scoring.py::test_number_wrong[19102.30]
+PASSED tests/test_scoring.py::test_number_wrong[1,91,02]
+PASSED tests/test_scoring.py::test_number_wrong[]
+PASSED tests/test_scoring.py::test_number_wrong[nothing]
+PASSED tests/test_scoring.py::test_number_tolerance_strict_by_default
+PASSED tests/test_scoring.py::test_number_small_and_derivation
+PASSED tests/test_scoring.py::test_rs_dot_not_decimal
+PASSED tests/test_scoring.py::test_bool[Yes-True]
+PASSED tests/test_scoring.py::test_bool[yes.-True]
+PASSED tests/test_scoring.py::test_bool[TRUE-True]
+PASSED tests/test_scoring.py::test_bool[Valid-True]
+PASSED tests/test_scoring.py::test_bool[y-True]
+PASSED tests/test_scoring.py::test_bool[\u0939\u093e\u0901-True]
+PASSED tests/test_scoring.py::test_bool[\u0939\u093e\u0902-True]
+PASSED tests/test_scoring.py::test_bool[Yes, the totals add up.-True]
+PASSED tests/test_scoring.py::test_bool[Correct-True]
+PASSED tests/test_scoring.py::test_bool[No-False]
+PASSED tests/test_scoring.py::test_bool[no.-False]
+PASSED tests/test_scoring.py::test_bool[False-False]
+PASSED tests/test_scoring.py::test_bool[Invalid-False]
+PASSED tests/test_scoring.py::test_bool[n-False]
+PASSED tests/test_scoring.py::test_bool[\u0928\u0939\u0940\u0902-False]
+PASSED tests/test_scoring.py::test_bool[No, they do not match.-False]
+PASSED tests/test_scoring.py::test_bool[The GSTIN is not valid-False]
+PASSED tests/test_scoring.py::test_bool[Incorrect-False]
+PASSED tests/test_scoring.py::test_bool[It doesn't add up-False]
+PASSED tests/test_scoring.py::test_bool_unparseable
+PASSED tests/test_scoring.py::test_abstention[CANNOT_DETERMINE]
+PASSED tests/test_scoring.py::test_abstention[cannot_determine]
+PASSED tests/test_scoring.py::test_abstention[CANNOT DETERMINE]
+PASSED tests/test_scoring.py::test_abstention[The value is not visible.]
+PASSED tests/test_scoring.py::test_abstention[It cannot be determined from the image]
+PASSED tests/test_scoring.py::test_abstention[Not present on the invoice]
+PASSED tests/test_scoring.py::test_abstention[I am unable to read that field]
+PASSED tests/test_scoring.py::test_abstention[N/A]
+PASSED tests/test_scoring.py::test_abstention[Cannot determine]
+PASSED tests/test_scoring.py::test_unanswerable_hallucination
+PASSED tests/test_scoring.py::test_not_abstention[Yes]
+PASSED tests/test_scoring.py::test_not_abstention[1,000.00]
+PASSED tests/test_scoring.py::test_not_abstention[Shree Ganesh Traders]
+PASSED tests/test_scoring.py::test_text_insensitive
+PASSED tests/test_scoring.py::test_text_aliases_and_invoice_no
+PASSED tests/test_scoring.py::test_gstin_exact
+PASSED tests/test_scoring.py::test_dates[12/07/2026]
+PASSED tests/test_scoring.py::test_dates[12-07-2026]
+PASSED tests/test_scoring.py::test_dates[2026-07-12]
+PASSED tests/test_scoring.py::test_dates[12 Jul 2026]
+PASSED tests/test_scoring.py::test_dates[12 July 2026]
+PASSED tests/test_scoring.py::test_dates[July 12, 2026]
+PASSED tests/test_scoring.py::test_dates[12-Jul-2026]
+PASSED tests/test_scoring.py::test_dates[12.07.2026]
+PASSED tests/test_scoring.py::test_dates[Date: 12/07/2026]
+PASSED tests/test_scoring.py::test_date_expected_in_indian_format
+PASSED tests/test_scoring.py::test_none_raw_is_error
+PASSED tests/test_scoring.py::test_canonical_answer_matches_scoring
+179 passed, 1 warning in 44.99s
+exit code: 0
