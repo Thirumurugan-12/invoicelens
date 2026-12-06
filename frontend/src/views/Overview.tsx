@@ -9,9 +9,12 @@ async function loadOverview() {
   const latest: Manifest | undefined = [...datasets].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))[0]
   const detail = latest ? await api.dataset(latest.dataset_id).catch(() => null) : null
   let hero: Item | undefined
-  if (latest) {
-    const tampered = await api.items(latest.dataset_id, { tier: 'verify', anomaly: 'total_mismatch', limit: 10 }).catch(() => null)
-    hero = tampered?.items?.find((i) => i.anomaly && familyOf(i) === 'invoice') ?? (await api.items(latest.dataset_id, { limit: 20 }).catch(() => null))?.items?.find((i) => familyOf(i) === 'invoice')
+  // Hero invoice: the newest dataset that holds invoices (the latest may be chart-only).
+  const hasInvoices = (m: Manifest) => m.counts?.by_family ? (m.counts.by_family.invoice ?? 0) > 0 : (m.config?.families ?? ['invoice']).includes('invoice')
+  const invDs = [...datasets].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '')).find(hasInvoices)
+  if (invDs) {
+    const tampered = await api.items(invDs.dataset_id, { tier: 'verify', anomaly: 'total_mismatch', limit: 10 }).catch(() => null)
+    hero = tampered?.items?.find((i) => i.anomaly && familyOf(i) === 'invoice') ?? (await api.items(invDs.dataset_id, { limit: 20 }).catch(() => null))?.items?.find((i) => familyOf(i) === 'invoice')
   }
   // Chart showcase: prefer an unlabelled value-reading item (shows the tolerance), else any chart item.
   // Filters are checked client-side too, in case the backend ignores the family param.
