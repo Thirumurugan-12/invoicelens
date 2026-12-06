@@ -37,7 +37,7 @@ Also included: a GSTIN checker, a React dashboard and Docker deployment.
 - **Built with:** Claude Code (Anthropic) as the AI coding agent, with parallel subagents for the backend, frontend, validation and the deck.
 
 ## GitHub public repository link
-(filled after push)
+https://github.com/Thirumurugan-12/invoicelens
 
 ## Demo video link
 (record — see script below)

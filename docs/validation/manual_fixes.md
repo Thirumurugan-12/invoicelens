@@ -23,3 +23,15 @@ deadlines), the evaluation runs in `docs/results/`, and the mutation run in this
 
 Only fix 10 changes gate behaviour. It is strictly additive (it can only reject more items), and on every dataset
 we rebuilt it rejected nothing that had been accepted before.
+
+## 2. Missing-category abstain on composition (pie) charts
+
+- **Found by:** reviewing Muse Spark's wrong answers on chart set `ds_777_9676c0`. Asked "what percentage of the line
+  items fall in the 28% slab?" on a slab-share pie chart under the GST 2.0 regime, which has no 28% slab, it answered
+  `0.0`. The item expected "unanswerable".
+- **Analysis:** on a composition chart an absent category has a well-defined share of 0%, so the question is
+  answerable. The model was right and the item was wrong.
+- **Fix:** `c_abstain_missing` now excludes composition kinds (`slab_share`, `state_share`). Pie charts use the
+  occluded-legend abstain instead.
+- **Evidence:** `test_no_missing_category_abstain_on_composition_charts`. All chart results were regenerated on
+  `ds_778_83d352`, and the old chart runs are not reported.

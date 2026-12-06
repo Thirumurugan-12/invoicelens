@@ -48,6 +48,33 @@ before any item is allowed into a dataset.
 5. **Thermal receipts are the hardest layout for Gemini.** It scored 95.1%, and on thermal receipts it sometimes
    refused to compute per-line tax that the receipt does support (over-abstention).
 
+### GST analytics charts (chart family)
+**Chart set:** `ds_778_83d352`, built from 40 charts with seed 778.
+- 410 accepted items with light and heavy damage.
+- The charts are bar, horizontal bar, line, pie and grouped bar, rendered in 3 palettes with labels on or off, in lakh and western grouping.
+- 10 candidate items were rejected by the gates.
+
+| Metric | **Meta Muse Spark** | **Gemini 3 Flash** | blind | oracle |
+|---|---|---|---|---|
+| Accuracy (Wilson 95% CI) | 96.6% (94.4–98.0) | **97.8%** (95.9–98.8) | 37.6% | 100% |
+| Hallucinated a value (legend occluded / category absent) | 6.3% | **3.8%** | — | 0% |
+| Tampered "stated total" caught / false alarms | **100%** / 10% | 90% / 10% | — | 100% / 0% |
+| Accuracy, heavy vs light damage | 94.2% vs 99.0% | 96.1% vs 99.5% | | |
+| Accuracy, Indian vs western digit grouping | 96.1% vs 97.2% | 96.9% vs 98.9% | | |
+| Same correct answer across all style variants | 90.7% | **93.7%** | | 100% |
+
+**The two families rank the models differently.** Muse Spark leads on documents and Gemini on charts. The chart
+confidence intervals overlap, so treat that ranking as a lean, not a verdict. Neither model is robust everywhere,
+which is why a factory that tests several families and styles matters.
+
+On charts, both models guess which series is which when the legend is occluded, rather than abstaining. Heavy damage
+costs both models more on charts than on invoices. Trend questions on bar charts are a shared weak spot.
+
+*Validity fix during evaluation:* an early chart set asked for the share of a slab missing from a **pie** chart and
+expected "unanswerable". On a composition chart, though, a missing slice is a legitimate 0%, and Muse correctly
+answered `0.0`. The template no longer targets composition charts, a regression test guards it, and the chart numbers
+above come from the regenerated set (see `docs/validation/manual_fixes.md`).
+
 On the easier demo set (`ds_42_6fc7bc`, clean and medium damage, 381 items), Muse Spark scored 99.5%, and a repeat run
 scored 99.7%. **Raw metrics and per-item results for every run are in [`docs/results/`](docs/results/).**
 

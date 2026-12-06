@@ -109,7 +109,7 @@ Truncated or failed API calls are counted as errors and reported separately. The
 wrong answers; reasoning models such as Muse Spark can spend their whole token budget thinking.
 
 ## 6. Engineering
-**Backend.** FastAPI on Python 3.12 with the `invoicelens` package; 179 pytest tests (log: `docs/validation/pytest.log`). Runs execute in the
+**Backend.** FastAPI on Python 3.12 with the `invoicelens` package; 180 pytest tests (log: `docs/validation/pytest.log`). Runs execute in the
 background with a thread pool, can resume, and support stratified `limit` sampling that keeps whole groups
 together.
 
@@ -130,6 +130,8 @@ The full table is in the README.
 | Muse Spark, stress set (466) | 98.1% | 0% | 90% | 96.8% |
 | Gemini 3 Flash (Vertex AI), stress set (466) | 96.4% | 8.3% | 70% | 94.1% |
 | Muse Spark, demo set (381) | 99.5% | 0% | 67% (2 checksum items ran out of reasoning budget) | 99.2% |
+| Muse Spark, chart set (410) | 96.6% | 6.3% | — (chart tamper caught 100%) | 90.7% |
+| Gemini 3 Flash, chart set (410) | 97.8% | 3.8% | — (chart tamper caught 90%) | 93.7% |
 | blind baseline, stress set | 37.6% | | | |
 | oracle, stress set | 100% | 0% | 100% | 100% |
 
