@@ -29,7 +29,6 @@ COPY tests ./tests
 #     OPENAI_API_KEY, OPENAI_MODEL (default gpt-4o-mini), OPENAI_BASE_URL
 #     GEMINI_API_KEY, GEMINI_MODEL (default gemini-2.5-flash)
 #     MODEL_TIMEOUT_S (default 90)
-#   STRIPE_SECRET_KEY        Stripe TEST key only (sk_test_/rk_test_); live keys are refused
 VOLUME ["/data"]
 EXPOSE 8000
 

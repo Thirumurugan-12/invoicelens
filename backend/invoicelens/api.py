@@ -18,7 +18,6 @@ from . import models, runner, store
 
 VERSION = "0.1.0"
 MAX_INVOICES = 60
-MAX_STRIPE_INVOICES = 12
 log = logging.getLogger("invoicelens.api")
 
 OPTIONS = {
@@ -419,30 +418,3 @@ def compare(runs: str = Query(..., description="comma-separated run ids")):
                          "neither": len(common) - both - only_a - only_b}
     return out
 
-
-# ------------------------------------------------------------------ stripe
-
-@app.get("/api/stripe/status")
-def stripe_status():
-    from . import stripe_source
-    return stripe_source.status()
-
-
-class StripeDatasetRequest(BaseModel):
-    seed: int = 42
-    n_invoices: int = Field(default=4, ge=1, le=MAX_STRIPE_INVOICES)
-
-
-@app.post("/api/stripe/datasets")
-def stripe_dataset(req: StripeDatasetRequest):
-    from . import stripe_source
-    st = stripe_source.status()
-    if not st["configured"]:
-        raise HTTPException(400, st.get("detail") or "Stripe test mode not configured")
-    try:
-        manifest = stripe_source.build_stripe_dataset(req.seed, req.n_invoices, str(_root()))
-    except stripe_source.StripeNotConfigured as e:
-        raise HTTPException(400, str(e))
-    except stripe_source.StripeSourceError as e:
-        raise HTTPException(502, str(e))
-    return {"dataset_id": manifest["dataset_id"], "manifest": manifest}

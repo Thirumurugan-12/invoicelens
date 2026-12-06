@@ -3,7 +3,7 @@ services:
     build: ./backend
     environment:
       DATA_DIR: /data
-      # Optional live models / Stripe test mode. Set these in a local .env file (never commit it).
+      # Optional live models. Set these in a local .env file (never commit it).
       MODEL_API_KEY: ${MODEL_API_KEY:-${META_MODEL_API_KEY:-}}
       MUSE_MODEL: ${MUSE_MODEL:-${META_MODEL:-muse-spark-1.1}}
       MUSE_BASE_URL: ${MUSE_BASE_URL:-${META_MODEL_BASE_URL:-https://api.meta.ai/v1}}
@@ -12,10 +12,15 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3-flash-preview}
+      # Gemini via Vertex AI using your gcloud Application Default Credentials
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-global}
+      CLOUDSDK_CONFIG: /gcloud
     volumes:
       - invoicelens-data:/data
+      # read-only gcloud config so google-auth can find application_default_credentials.json
+      - ${HOME}/.config/gcloud:/gcloud:ro
     ports:
       - "8000:8000"
     restart: unless-stopped

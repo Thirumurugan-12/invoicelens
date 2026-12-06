@@ -112,7 +112,7 @@ def test_anthropic_and_gemini_shapes(monkeypatch, img):
     assert a_b["model"] == "claude-sonnet-5-5" and a_b["messages"][0]["content"][0]["type"] == "image"
     assert a_h["x-api-key"] == "a"
     g_url, g_h, g_b = seen[1]
-    assert "gemini-2.5-flash:generateContent" in g_url and "key=" not in g_url
+    assert "gemini-3-flash-preview:generateContent" in g_url and "key=" not in g_url
     assert g_h["x-goog-api-key"] == "g" and g_b["generationConfig"]["temperature"] == 0
 
 
@@ -120,3 +120,37 @@ def test_unconfigured_raises(monkeypatch, img):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(models.ModelError):
         models.get_adapter("gemini").answer(ITEM, img)
+
+
+def test_gemini_vertex_mode(monkeypatch, tmp_path):
+    """With GOOGLE_CLOUD_PROJECT and no API key, Gemini goes through Vertex AI with an OAuth token."""
+    from PIL import Image
+    img = tmp_path / "x.png"
+    Image.new("RGB", (8, 8), "white").save(img)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "demo-proj")
+    monkeypatch.delenv("GOOGLE_CLOUD_LOCATION", raising=False)
+    monkeypatch.setattr(models._VertexToken, "get", classmethod(lambda cls: "tok123"))
+    monkeypatch.setattr(models._VertexToken, "available", classmethod(lambda cls: True))
+    seen = {}
+
+    class Resp:
+        status_code = 200
+        headers = {}
+        text = ""
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"thought": True, "text": "hmm"}, {"text": "1905"}]}}]}
+
+    def post(url, headers=None, json=None, timeout=None):
+        seen.update(url=url, headers=headers, body=json)
+        return Resp()
+
+    monkeypatch.setattr(models.requests, "post", post)
+    a = models.get_adapter("gemini")
+    assert a.configured() and a.vertex()
+    assert a.answer({"question": "HSN?", "answer": {"type": "text", "value": "1905"}}, str(img)) == "1905"
+    assert seen["url"] == ("https://aiplatform.googleapis.com/v1/projects/demo-proj/locations/global"
+                           "/publishers/google/models/gemini-3-flash-preview:generateContent")
+    assert seen["headers"]["Authorization"] == "Bearer tok123"
+    assert seen["headers"]["x-goog-user-project"] == "demo-proj"
+    assert "inlineData" in seen["body"]["contents"][0]["parts"][0]

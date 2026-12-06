@@ -192,7 +192,7 @@ function Breakdown({ m }: { m: Metrics }) {
         </section>
       </div>
       <div className="eval-grid">
-        <section><div className="panel-title">By layout</div><CIBars data={m.by_layout} order={['classic', 'modern', 'thermal', 'stripe']} /></section>
+        <section><div className="panel-title">By layout</div><CIBars data={m.by_layout} order={['classic', 'modern', 'thermal']} /></section>
         <section><div className="panel-title">By language</div><CIBars data={m.by_lang} order={['en', 'bi']} /></section>
         <section><div className="panel-title">By number grouping</div><CIBars data={m.by_numfmt} order={['indian', 'western']} /></section>
       </div>

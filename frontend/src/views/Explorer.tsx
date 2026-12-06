@@ -7,7 +7,7 @@ import type { Item, ItemDetail } from '../types'
 const PAGE = 48
 const FILTERS: { key: string; label: string; options: string[] }[] = [
   { key: 'tier', label: 'Tier', options: ['extract', 'lookup', 'compute', 'verify', 'abstain'] },
-  { key: 'layout', label: 'Layout', options: ['classic', 'modern', 'thermal', 'stripe'] },
+  { key: 'layout', label: 'Layout', options: ['classic', 'modern', 'thermal'] },
   { key: 'damage', label: 'Damage', options: ['clean', 'light', 'medium', 'heavy'] },
   { key: 'lang', label: 'Language', options: ['en', 'bi'] },
   { key: 'anomaly', label: 'Tamper', options: ['total_mismatch', 'invalid_gstin', 'wrong_tax_split'] },

@@ -1,7 +1,7 @@
 // Types mirror SPEC.md. Fields the backend may omit are optional so the UI degrades instead of crashing.
 
 export type Tier = 'extract' | 'lookup' | 'compute' | 'verify' | 'abstain'
-export type Layout = 'classic' | 'modern' | 'thermal' | 'stripe'
+export type Layout = 'classic' | 'modern' | 'thermal'
 export type Lang = 'en' | 'bi'
 export type NumFmt = 'indian' | 'western'
 export type Damage = 'clean' | 'light' | 'medium' | 'heavy'
@@ -234,10 +234,4 @@ export interface DeterminismResult {
   n_checked: number
   mismatches: unknown[]
   content_hash?: string
-}
-
-export interface StripeStatus {
-  configured: boolean
-  test_mode: boolean
-  [k: string]: unknown
 }

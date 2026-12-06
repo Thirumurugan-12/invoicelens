@@ -25,7 +25,6 @@ backend/                 Python 3.12, FastAPI, Pillow. Package `invoicelens`.
   invoicelens/models.py      model adapters (oracle, blind, mock, anthropic, openai, gemini)
   invoicelens/metrics.py     aggregate metrics
   invoicelens/runner.py      run a model over a dataset (background thread)
-  invoicelens/stripe_source.py  Stripe TEST-mode invoices as a second, real-world renderer
   invoicelens/api.py         FastAPI app (`uvicorn invoicelens.api:app`)
   invoicelens/cli.py         `python -m invoicelens ...`
   tests/                     pytest
@@ -138,14 +137,3 @@ Prompt instructs: answer only the value; if not visible or not determinable repl
 - `GET  /api/runs/{id}` → `{run, metrics|null, progress:{done,total}, status:'running'|'done'|'error'}`
 - `GET  /api/runs/{id}/results?correct=&tier=&offset=&limit=` → `{total, results:[{...result, item}]}`
 - `GET  /api/compare?runs=a,b` → side-by-side metrics
-- `GET  /api/stripe/status` → `{configured, test_mode}` (configured only if STRIPE_SECRET_KEY starts with `sk_test_` or `rk_test_`)
-- `POST /api/stripe/datasets` body=`{seed, n_invoices}` → builds dataset whose images are Stripe-rendered invoice PDFs (layout `stripe`)
-
-## Stripe (second, real-world renderer + independent calculator)
-TEST MODE ONLY — refuse any key not starting with `sk_test_`/`rk_test_`. For each generated invoice: create a Customer
-(with `in_gst` tax id = buyer GSTIN), InvoiceItems (quantity, unit_amount in paise, currency `inr`, tax rates as Stripe
-TaxRate objects CGST/SGST or IGST, inclusive=false), create Invoice (collection_method=send_invoice, days_until_due),
-**finalize but never send**. Cross-check Stripe's computed `subtotal`, `tax`, `total` against our calculator →
-gate `stripe_agree`. Download `invoice_pdf`, rasterise page 1 with pypdfium2 → image; use the PDF text layer to
-confirm each answer string is present (`visible`). Metadata tag `invoicelens=1` on every object. Questions for
-stripe items use only fields Stripe prints (invoice number, totals, tax, customer name, line qty/amount).

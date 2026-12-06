@@ -15,6 +15,9 @@ import base64
 import hashlib
 import logging
 import os
+import threading
+import subprocess
+import shutil
 import random
 import time
 from collections import Counter, defaultdict
@@ -153,7 +156,7 @@ class MockAdapter(Adapter):
     id, label, kind = "mock", "Mock VLM (simulated - not a real model)", "simulated"
     TIER_P = {"extract": 0.93, "lookup": 0.85, "compute": 0.62, "verify": 0.66, "abstain": 0.45}
     DAMAGE_F = {"clean": 1.0, "light": 0.96, "medium": 0.86, "heavy": 0.62}
-    LAYOUT_F = {"classic": 1.0, "modern": 0.97, "thermal": 0.88, "stripe": 0.98}
+    LAYOUT_F = {"classic": 1.0, "modern": 0.97, "thermal": 0.88}
     LANG_F = {"en": 1.0, "bi": 0.94}
 
     def p_correct(self, item):
@@ -391,14 +394,73 @@ class AnthropicAdapter(LiveAdapter):
         return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
 
 
+class _VertexToken:
+    """OAuth access token for Vertex AI. Prefers Application Default Credentials via
+    google-auth (works in Docker with a mounted ADC file); falls back to the local
+    gcloud CLI (`gcloud auth print-access-token`). Tokens are cached and refreshed."""
+    _lock = threading.Lock()
+    _token: str | None = None
+    _expires: float = 0.0
+
+    @classmethod
+    def available(cls) -> bool:
+        try:
+            import google.auth  # noqa: F401
+            from google.auth import default
+            default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+            return True
+        except Exception:
+            pass
+        return shutil.which("gcloud") is not None
+
+    @classmethod
+    def get(cls) -> str:
+        with cls._lock:
+            if cls._token and time.time() < cls._expires - 120:
+                return cls._token
+            try:
+                from google.auth import default
+                from google.auth.transport.requests import Request
+                creds, _ = default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+                creds.refresh(Request())
+                cls._token = creds.token
+                exp = getattr(creds, "expiry", None)
+                cls._expires = exp.timestamp() if exp else time.time() + 3000
+                return cls._token
+            except Exception:
+                pass
+            if shutil.which("gcloud"):
+                out = subprocess.run(["gcloud", "auth", "print-access-token"], capture_output=True,
+                                     text=True, timeout=30)
+                if out.returncode == 0 and out.stdout.strip():
+                    cls._token = out.stdout.strip()
+                    cls._expires = time.time() + 3000
+                    return cls._token
+            raise ModelError("gemini (Vertex): no Google credentials — run "
+                             "`gcloud auth application-default login` or `gcloud auth login`")
+
+
 class GeminiAdapter(LiveAdapter):
+    """Gemini via Vertex AI (GOOGLE_CLOUD_PROJECT set; auth from gcloud/ADC) or via the
+    Gemini API with GEMINI_API_KEY."""
     id, label = "gemini", "Google Gemini"
     env_key = ("GEMINI_API_KEY",)
-    model_env, default_model = "GEMINI_MODEL", "gemini-2.5-flash"
+    model_env, default_model = "GEMINI_MODEL", "gemini-3-flash-preview"
+
+    @staticmethod
+    def _project() -> str | None:
+        return os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("VERTEX_PROJECT")
+
+    def vertex(self) -> bool:
+        return bool(self._project()) and not self._key()
+
+    def configured(self) -> bool:
+        if self._key():
+            return True
+        return bool(self._project()) and _VertexToken.available()
 
     def _call(self, question, image_path):
         mime, b64 = _image_b64(image_path)
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name()}:generateContent"
         body = {
             "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
             "contents": [{"role": "user", "parts": [
@@ -407,7 +469,18 @@ class GeminiAdapter(LiveAdapter):
             ]}],
             "generationConfig": {"temperature": 0},
         }
-        headers = {"x-goog-api-key": self._key(), "Content-Type": "application/json"}
+        if self.vertex():
+            project = self._project()
+            loc = os.environ.get("GOOGLE_CLOUD_LOCATION", "global")
+            host = "aiplatform.googleapis.com" if loc == "global" else f"{loc}-aiplatform.googleapis.com"
+            url = (f"https://{host}/v1/projects/{project}/locations/{loc}"
+                   f"/publishers/google/models/{self.model_name()}:generateContent")
+            headers = {"Authorization": f"Bearer {_VertexToken.get()}",
+                       "x-goog-user-project": project, "Content-Type": "application/json"}
+            body["contents"][0]["parts"][0] = {"inlineData": {"mimeType": mime, "data": b64}}
+        else:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_name()}:generateContent"
+            headers = {"x-goog-api-key": self._key(), "Content-Type": "application/json"}
         data = self._check(self._post(url, headers, body))
         try:
             parts = data["candidates"][0]["content"]["parts"]

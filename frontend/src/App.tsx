@@ -7,7 +7,6 @@ import Factory from './views/Factory'
 import Explorer from './views/Explorer'
 import Evaluate from './views/Evaluate'
 import Compare from './views/Compare'
-import StripeView from './views/Stripe'
 
 const NAV = [
   { to: '/', label: 'Overview' },
@@ -15,7 +14,6 @@ const NAV = [
   { to: '/explore', label: 'Dataset explorer' },
   { to: '/evaluate', label: 'Evaluate' },
   { to: '/compare', label: 'Compare' },
-  { to: '/stripe', label: 'Stripe' },
 ]
 
 type Health = 'wait' | 'ok' | 'down'
@@ -33,7 +31,6 @@ export default function App() {
     : section === '/explore' ? <Explorer />
     : section === '/evaluate' ? <Evaluate />
     : section === '/compare' ? <Compare />
-    : section === '/stripe' ? <StripeView />
     : section === '/' ? <Overview />
     : <div className="state"><h3>Page not found</h3><Link to="/">Back to the overview</Link></div>
 

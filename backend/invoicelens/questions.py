@@ -21,8 +21,8 @@ Public helpers
 ``make_items_for_invoice(inv, variant, image_rel_path, boxes, rng, *, plan=None,
                          dataset_id="", tiers=None)``
     -> list of public items for one rendered image, keeping only templates whose
-    required boxes exist in ``boxes`` (so it works for other renderers, e.g.
-    Stripe PDFs, given a boxes dict with whichever keys that renderer provides).
+    required boxes exist in ``boxes`` (so it works for any renderer, given a boxes dict with whichever keys
+    that renderer provides).
     Occlusion-abstain templates are skipped here (they need a separate image).
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 import type {
   ConfigOptions, DatasetConfig, DeterminismResult, Item, ItemDetail, ItemsPage, Manifest, ModelInfo,
-  ResultsPage, RunInfo, RunState, StripeStatus, Validation,
+  ResultsPage, RunInfo, RunState, Validation,
 } from './types'
 
 export const USE_MOCK = ['1', 'true', 'yes'].includes(String(import.meta.env.VITE_USE_MOCK ?? '').toLowerCase())
@@ -76,10 +76,6 @@ export const api = {
   startRun: (body: { dataset_id: string; model: string; limit?: number }) => request<{ run_id: string }>('POST', '/runs', body),
   run: (id: string) => request<RunState>('GET', `/runs/${enc(id)}`),
   results: (id: string, q: Query) => request<ResultsPage>('GET', `/runs/${enc(id)}/results${qs(q)}`),
-
-  stripeStatus: () => request<StripeStatus>('GET', '/stripe/status'),
-  stripeDataset: (body: { seed: number; n_invoices: number }) =>
-    request<{ dataset_id: string; manifest: Manifest }>('POST', '/stripe/datasets', body),
 }
 
 /** item.image is relative to the dataset dir, e.g. "images/INV000007-classic-en-indian-clean.png". */

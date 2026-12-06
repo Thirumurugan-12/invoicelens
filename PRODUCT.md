@@ -23,7 +23,7 @@ InvoiceLens is a Visual Task Factory: it generates seeded synthetic Indian GST i
 
 ## Positioning
 
-Answers are computed from the source data, never read from pixels, and re-verified by six independent gates (dual calculator, GSTIN checksum, visibility, uniqueness, blind baseline, determinism). Stripe test mode acts as an independent real-world renderer and calculator. It measures tamper detection, hallucination on unanswerable questions, and consistency across styling-only variants.
+Answers are computed from the source data, never read from pixels, and re-verified by six independent gates (dual calculator, GSTIN checksum, visibility, uniqueness, blind baseline, determinism). It measures tamper detection, hallucination on unanswerable questions, and consistency across styling-only variants.
 
 ## Operating Context
 

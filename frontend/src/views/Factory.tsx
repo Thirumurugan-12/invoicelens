@@ -126,12 +126,11 @@ function DatasetRow({ m }: { m: Manifest }) {
     setBusy(true); setErr(null); setDet(null)
     try { setDet(await api.determinism(m.dataset_id)) } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
-  const isStripe = c?.layouts?.includes('stripe' as never) || m.dataset_id.includes('stripe')
   return (
     <>
       <div className="ds-row">
         <div>
-          <div className="ds-row__id">{m.dataset_id} {isStripe && <span className="tag">stripe</span>}</div>
+          <div className="ds-row__id">{m.dataset_id}</div>
           <div className="ds-row__cfg">
             {when(m.created_at)}{c ? ` · seed ${c.seed} · ${c.layouts?.join('/')} · ${c.langs?.join('/')} · ${c.damages?.join('/')}` : ''}
           </div>

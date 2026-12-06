@@ -81,17 +81,13 @@ down from 1.0. The GST-rate lookup has a small answer space (only a few slabs), 
 - `blind` sees no image and quantifies how much can be guessed from text.
 - `mock` is a labelled simulator, used only to demo the UI.
 
-**Stripe as an independent renderer and calculator** (optional, test mode). The same invoice is created in Stripe
-test mode:
-- a customer with an `in_gst` tax ID
-- INR line items with CGST/SGST or IGST tax rates
-- finalized, never sent
-
-Stripe's subtotal must match ours exactly; it did on 4/4 invoices. Its tax may differ by at most 1 paisa per
-(line, tax rate) pair. We observed −1 paisa on 2 of 4 invoices: Stripe split an odd paisa as CGST ₹49.69 /
-SGST ₹49.68, while we round each half separately (₹49.69 / ₹49.69). That is a real rounding-convention
-difference, and the gate makes it explicit instead of hiding it. The Stripe PDF is rasterised as the task image,
-and its text layer confirms every answer string is printed.
+**Independent verification.** The generator and `calc_independent.py` were written separately and share no
+arithmetic code: the generator works in integer paise, the checker in Decimal rupees with its own GSTIN checksum
+and its own CGST/SGST-vs-IGST logic. An item survives only if both produce the same answer to the paisa, so a bug
+in one calculator surfaces as a `dual_calc` rejection instead of a wrong label. The remaining gates close the
+other ways a "correct" answer could still be unfair: `visible` checks the evidence is actually on the damaged
+page, `unique` rules out ties, `blind` catches questions answerable from wording alone, and `determinism` proves
+the whole dataset is reproducible from its config.
 
 ## 5. Scoring and metrics
 **Parsing.** The scorer handles:
@@ -113,12 +109,12 @@ Truncated or failed API calls are counted as errors and reported separately. The
 wrong answers; reasoning models such as Muse Spark can spend their whole token budget thinking.
 
 ## 6. Engineering
-**Backend.** FastAPI on Python 3.12 with the `invoicelens` package; 131 pytest tests. Runs execute in the
+**Backend.** FastAPI on Python 3.12 with the `invoicelens` package; 119 pytest tests. Runs execute in the
 background with a thread pool, can resume, and support stratified `limit` sampling that keeps whole groups
 together.
 
-**Frontend.** Vite + React + TypeScript dashboard with six views: Overview, Factory, Dataset explorer, Evaluate,
-Compare, Stripe. The design direction is "security paper", modelled on Indian cheque and stamp paper.
+**Frontend.** Vite + React + TypeScript dashboard with five views: Overview, Factory, Dataset explorer, Evaluate,
+and Compare. The design direction is "security paper", modelled on Indian cheque and stamp paper.
 
 **Deployment.** `docker compose up --build` starts the backend on :8000 and nginx with the SPA on :8080. On first
 boot it builds a demo dataset and baseline runs.

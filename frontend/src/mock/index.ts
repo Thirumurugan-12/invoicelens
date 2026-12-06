@@ -197,7 +197,7 @@ const BASE: Record<string, Record<Tier, number>> = {
 
 }
 const DMG: Record<string, number> = { clean: 0, light: 0.04, medium: 0.12, heavy: 0.3 }
-const LAYOUT_PEN: Record<string, number> = { classic: 0, modern: 0.02, thermal: 0.09, stripe: 0.01 }
+const LAYOUT_PEN: Record<string, number> = { classic: 0, modern: 0.02, thermal: 0.09 }
 
 function simulate(model: string, item: Item): ResultRow {
   const r = mulberry(hash(model + item.item_id))
@@ -388,18 +388,6 @@ export async function mockRequest(method: string, fullPath: string, body?: unkno
   if (seg[0] === 'health') return { ok: true, version: '0.1.0-mock' }
   if (seg[0] === 'config') return fixtures.options
   if (seg[0] === 'models') return MODELS
-  if (seg[0] === 'stripe') {
-    if (seg[1] === 'status') return { configured: true, test_mode: true }
-    if (method === 'POST') {
-      const b = body as { seed: number; n_invoices: number }
-      const id = `ds_stripe_${b.seed}`
-      const cfg: DatasetConfig = { ...(fixtures.datasets[0].config as DatasetConfig), seed: b.seed, n_invoices: b.n_invoices, layouts: ['classic'], damages: ['clean'], langs: ['en'] }
-      const ds = build(cfg, id, new Date().toISOString())
-      DATASETS.set(id, ds)
-      await delay(1500)
-      return { dataset_id: id, manifest: ds.manifest }
-    }
-  }
   if (seg[0] === 'datasets') {
     if (seg.length === 1 && method === 'GET') return [...DATASETS.values()].map((d) => d.manifest).reverse()
     if (seg.length === 1 && method === 'POST') {

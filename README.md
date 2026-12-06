@@ -23,7 +23,7 @@ before any item is allowed into a dataset.
 | **Tamper detection tier** | Invoices with a doctored grand total, an invalid GSTIN checksum, or the wrong tax type for the place of supply | Tests *judgement*, not just reading — the question an auditor actually asks |
 | **Abstention tier** | Fields occluded by ink blots / torn corners, asked with the *same wording* as answerable questions | Measures hallucination: does the model invent a value it can't see? |
 | **Metamorphic consistency** | Every question is rendered under several styling variants (layout, language, number grouping, scan damage) with an identical correct answer | Accuracy alone hides brittleness; we report whether the model gives the *same* answer when only the styling changes |
-| **Independent ground truth** | Two separately written calculators must agree; optional **Stripe test-mode** renders the same invoice through a production invoicing engine and its totals are cross-checked | Answers are verified, not assumed |
+| **Independent ground truth** | Two separately written calculators must agree to the paisa, and every item also passes GSTIN, visibility, uniqueness and blind-baseline gates; rebuilds are byte-identical | Answers are verified, not assumed |
 
 ## Pipeline
 
@@ -53,7 +53,7 @@ seed ──► generator ──► invoice (paise-exact source data, optional pl
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env          # optional: add MODEL_API_KEY (Meta Muse Spark) and/or other model keys, STRIPE_SECRET_KEY=sk_test_...
+cp .env.example .env          # optional: add MODEL_API_KEY (Meta Muse Spark) and/or other model keys
 docker compose up --build
 ```
 - Dashboard: http://localhost:8080
@@ -81,26 +81,22 @@ cd frontend && npm install && npm run dev       # http://localhost:5173 (proxies
 ```
 
 ## Models
+
+**Gemini with gcloud:** run `gcloud auth application-default login` once and set `GOOGLE_CLOUD_PROJECT` in `.env`. Locally the backend also falls back to `gcloud auth print-access-token`; in Docker your `~/.config/gcloud` folder is mounted read-only so google-auth can refresh tokens.
+
 | id | model | env |
 |---|---|---|
 | `muse` | **Meta Muse Spark** via Meta Model API (OpenAI-compatible) | `MODEL_API_KEY`, `MUSE_MODEL` (default `muse-spark-1.1`), `MUSE_BASE_URL` |
 | `anthropic` | Claude | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` |
 | `openai` | OpenAI | `OPENAI_API_KEY`, `OPENAI_MODEL` |
-| `gemini` | Gemini | `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| `gemini` | **Google Gemini** via **Vertex AI** with your gcloud login (default `gemini-3-flash-preview`; `gemini-3.1-pro-preview` also works), or the Gemini API with a key | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (default `global`), `GEMINI_MODEL` — or `GEMINI_API_KEY` |
 
 Prompt contract: reply with the value only, or exactly `CANNOT_DETERMINE` when the information isn't visible.
 The scorer normalises ₹ / Rs. / INR, Indian and western digit grouping, `/-` suffixes, yes/no (incl. हाँ/नहीं) and common date formats.
 
-## Stripe (optional, test mode only)
-With `STRIPE_SECRET_KEY=sk_test_...`, the Stripe page builds a dataset whose invoices are created in **Stripe test mode**
-(customer with `in_gst` tax ID, INR line items, CGST/SGST or IGST tax rates), finalized but **never sent or paid**.
-Stripe's computed subtotal/tax/total are cross-checked against our calculator (`stripe_agree` gate), the official
-invoice PDF is rasterised as the task image, and its text layer is used to confirm every answer is visible.
-Live keys are refused.
-
 ## Repository layout
 ```
-backend/   FastAPI service + invoicelens package (generator, renderer, damage, questions, gates, scoring, models, metrics, Stripe)
+backend/   FastAPI service + invoicelens package (generator, renderer, damage, questions, gates, scoring, models, metrics)
 frontend/  Vite + React + TypeScript dashboard (served by nginx in Docker)
 samples/   committed sample dataset: images, items.jsonl, validation.json
 docs/      technical note and screenshots
@@ -108,6 +104,6 @@ SPEC.md    data contracts and API
 ```
 
 ## Limitations (stated honestly)
-- Invoices are synthetic; layouts are realistic but not scans of real documents. Stripe adds one production layout.
+- Invoices are synthetic; layouts are realistic but not scans of real documents.
 - GST rates in the catalogue are illustrative for synthetic data, not tax advice.
 - The mock model is a simulator for demoing the UI; only live-model runs are real model results.

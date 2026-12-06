@@ -58,7 +58,7 @@ function Table({ A, B, models }: { A: RunState; B: RunState; models: { id: strin
     { label: 'Hallucinated on unanswerable', get: (m) => m.abstention?.hallucination_rate, lowerBetter: true },
     { label: 'Consistent across variants', get: (m) => m.consistency?.consistent_rate },
     ...section('By tier', ['extract', 'lookup', 'compute', 'verify', 'abstain'], (m) => m.by_tier),
-    ...section('By layout', ['classic', 'modern', 'thermal', 'stripe'], (m) => m.by_layout, ma, mb),
+    ...section('By layout', ['classic', 'modern', 'thermal'], (m) => m.by_layout, ma, mb),
     ...section('By scan damage', ['clean', 'light', 'medium', 'heavy'], (m) => m.by_damage, ma, mb),
     ...section('By language', ['en', 'bi'], (m) => m.by_lang, ma, mb),
     ...section('By number grouping', ['indian', 'western'], (m) => m.by_numfmt, ma, mb),
