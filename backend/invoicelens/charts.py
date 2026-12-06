@@ -794,8 +794,12 @@ def _absent_unique(c, p):
     return ok, "" if ok else "absent_category_is_shown"
 
 
+# Composition charts (pies) are excluded: a slab/state absent from a share chart has a
+# well-defined share of 0%, so "what share is X?" is answerable there, not unanswerable.
+NON_COMPOSITION_KINDS = tuple(k for k in ALL_KINDS if k not in PIES)
+
 _reg(ChartTemplate(
-    "c_abstain_missing", "abstain", ALL_KINDS, _choose_absent, _lookup_question,
+    "c_abstain_missing", "abstain", NON_COMPOSITION_KINDS, _choose_absent, _lookup_question,
     lambda c, p, nf: _unanswerable(), lambda c, p: [], lambda c, rec, p: None, _absent_unique,
     description="Lookup for a category that is not in the chart (same wording as answerable lookups)"))
 _reg(ChartTemplate(
@@ -839,7 +843,7 @@ def plan_for_chart(chart: dict, rng: random.Random, idx: int, include_abstain: b
     if has_total:
         plan.append(("c_verify_total", {}))
     if include_abstain:
-        if chart["kind"] in LEGEND_KINDS and idx % 2 == 0:
+        if chart["kind"] in PIES or (chart["kind"] in LEGEND_KINDS and idx % 2 == 0):
             plan.append(("c_abstain_legend", CHART_TEMPLATES["c_abstain_legend"].choose(chart, rng)))
         else:
             p = _choose_absent(chart, rng)

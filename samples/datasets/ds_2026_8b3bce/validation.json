@@ -31,7 +31,7 @@
     "per_template": {
       "c_abstain_legend": {
         "tier": "abstain",
-        "n_groups": 2,
+        "n_groups": 3,
         "majority_answer": "<ABSTAIN>",
         "baseline_acc": 1.0,
         "exempt": true,
@@ -40,7 +40,7 @@
       },
       "c_abstain_missing": {
         "tier": "abstain",
-        "n_groups": 8,
+        "n_groups": 7,
         "majority_answer": "<ABSTAIN>",
         "baseline_acc": 1.0,
         "exempt": true,
@@ -449,7 +449,7 @@
           "n_groups": 1,
           "abstain_share": 1.0
         },
-        "According to the chart, what percentage of the line items fall in the 28% slab? Answer with the percentage number only, to one decimal place; if the percentages are not labelled, give your best estimate.": {
+        "According to the chart, what percentage of the line items fall in the 18% slab? Answer with the percentage number only, to one decimal place; if the percentages are not labelled, give your best estimate.": {
           "n_groups": 1,
           "abstain_share": 1.0
         },
@@ -514,8 +514,8 @@
   "determinism": {
     "kind": "full_rebuild",
     "identical": true,
-    "n_checked": 94,
+    "n_checked": 97,
     "mismatches": [],
-    "checked_at": "2026-12-06T09:47:13+00:00"
+    "checked_at": "2026-12-06T09:56:46+00:00"
   }
 }

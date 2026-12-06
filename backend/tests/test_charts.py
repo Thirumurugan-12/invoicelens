@@ -346,3 +346,17 @@ def test_api_family_filter_and_config(tmp_path, monkeypatch):
         assert st["metrics"]["accuracy"] == 1.0 and "chart" in st["metrics"]["by_family"]
         res = c.get(f"/api/runs/{rid}/results", params={"family": "invoice"}).json()
         assert res["total"] == 0
+
+
+def test_no_missing_category_abstain_on_composition_charts(tmp_path):
+    """A category absent from a share (pie) chart has a 0% share, which is answerable —
+    so the missing-category abstain template must never target composition charts."""
+    import json
+    from invoicelens import factory
+    cfg = {"seed": 5, "n_invoices": 6, "families": ["chart"], "n_charts": 20,
+           "damages": ["clean"], "variants_per_invoice": 2, "include_abstain": True}
+    m = factory.build_dataset(cfg, str(tmp_path))
+    ds = tmp_path / "datasets" / m["dataset_id"]
+    items = [json.loads(l) for l in open(ds / "items.jsonl")]
+    bad = [it for it in items if it["template_id"] == "c_abstain_missing" and it["variant"]["layout"] == "pie"]
+    assert not bad

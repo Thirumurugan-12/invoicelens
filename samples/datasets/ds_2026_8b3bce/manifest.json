@@ -1,6 +1,6 @@
 {
   "dataset_id": "ds_2026_8b3bce",
-  "created_at": "2026-12-06T08:45:44+00:00",
+  "created_at": "2026-12-06T09:54:47+00:00",
   "config": {
     "seed": 2026,
     "n_invoices": 10,
@@ -38,7 +38,7 @@
   "n_invoices": 10,
   "n_charts": 10,
   "n_rejected": 9,
-  "n_images": 90,
+  "n_images": 93,
   "n_groups": 132,
   "counts": {
     "by_tier": {
@@ -73,8 +73,8 @@
       "medium": 68
     },
     "by_template": {
-      "c_abstain_legend": 6,
-      "c_abstain_missing": 24,
+      "c_abstain_legend": 9,
+      "c_abstain_missing": 21,
       "c_argmax": 18,
       "c_argmax_series": 3,
       "c_argmin": 6,
@@ -125,6 +125,6 @@
       "wrong_tax_split": 1
     }
   },
-  "content_hash": "c3f57552cd28ea5270ab843fbb3b8c781b117b66a2d5eeb5df9bf242abd22cbf",
-  "build_seconds": 9.8
+  "content_hash": "e35b9642192bbd3c5ae665db7d68665fc8bdcd929e6c5a3f6ef546c3782d4b09",
+  "build_seconds": 9.35
 }
