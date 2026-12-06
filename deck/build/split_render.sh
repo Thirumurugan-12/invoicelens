@@ -17,7 +17,7 @@ for k in range(n):
     p.save(f"{out}/s{k+1:02d}_{ts}.pptx")
 print(n)
 PY
-for f in $S/split/*.pptx; do $S/qlpdf.sh "$f" "${f%.pptx}.pdf" >/dev/null; done
+for f in $S/split/*.pptx; do "$(dirname "$0")/qlpdf.sh" "$f" "${f%.pptx}.pdf" >/dev/null; done
 $S/venv/bin/python - "$2" $S/split <<'PY'
 import sys,glob,pymupdf
 out=pymupdf.open()

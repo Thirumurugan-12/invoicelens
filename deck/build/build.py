@@ -9,8 +9,8 @@ from pptx.oxml.ns import qn
 ROOT = "/Users/thiru/Documents/college/innodata hackathon /"
 TPL = ROOT + "deck/template/h2s_template.pptx"
 OUT = ROOT + "deck/InvoiceLens_CyberForge.pptx"
-IMG = "/private/tmp/claude-501/s/614272857521/scratchpad/img/"
-HDR_BG = "/private/tmp/claude-501/s/614272857521/scratchpad/t/u/ppt/media/image1.png"
+IMG = ROOT + "deck/build/assets/"
+HDR_BG = ROOT + "deck/build/assets/header_bg.png"
 
 BLUE = RGBColor(0x17, 0x6E, 0xB8)
 ORANGE = RGBColor(0xDC, 0x83, 0x35)
@@ -366,6 +366,9 @@ tb(s, rx, 2.18, 1.42, 0.4, [P(R("oracle: validates the scorer end to end", 8.5, 
 rect(s, rx + 1.53, 1.62, 1.42, 1.0, DARK)
 tb(s, rx + 1.53, 1.66, 1.42, 0.55, [P(R("37.6%", 24, True, ORANGE), align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
 tb(s, rx + 1.53, 2.18, 1.42, 0.4, [P(R("blind baseline (no image), stress set", 8.5, False, WHITE), align=PP_ALIGN.CENTER)])
+rect(s, 0.5, 4.86, 9.0, 0.42, DARK)
+tb(s, 0.66, 4.86, 8.7, 0.42, [P(R("Mutation testing: ", 11, True, ORANGE), R("2147/2147 gate mutants killed, 11/11 scorer mutants exposed", 11, True, WHITE),
+   R("  (25 corruption operators)", 10, False, WHITE))], anchor=MSO_ANCHOR.MIDDLE)
 rect(s, rx, 2.74, 2.95, 1.99, CARD2)
 tb(s, rx + 0.14, 2.8, 2.7, 1.9, [
     P(R("Blind-leak audit (a bug we found and fixed)", 11, True, ORANGE), space_after=4),
@@ -414,7 +417,7 @@ for i, (num, lab, col) in enumerate([("466", "items accepted in the stress set (
 
 # =====================================================================
 # 8. Results
-s = new_slide("Results: Meta Muse Spark vs Gemini 3 Flash",
+s = new_slide("Results on invoices: Meta Muse Spark vs Gemini 3 Flash",
               "Stress set ds_2026_e4aa8a: 466 items, light + heavy damage, all 3 layouts, EN and EN+Hindi, 50% of invoices tampered")
 rows = [
     ("Metric", "Meta Muse Spark", "Gemini 3 Flash", "Blind", "Oracle"),
@@ -428,34 +431,64 @@ rows = [
     ("Accuracy, heavy vs light damage", "97.3% vs 98.8%", "94.6% vs 98.0%", "", ""),
     ("Harness errors (timeout / reasoning budget; scored wrong)", "3", "3", "", ""),
 ]
-best = {(1, 1), (2, 1), (3, 1), (5, 2), (6, 1)}
-colw = [3.6, 1.65, 1.65, 0.95, 0.95]
-tbl = s.shapes.add_table(len(rows), 5, Inches(0.5), Inches(1.6), Inches(sum(colw)), Inches(0.31 * len(rows))).table
-for j, w in enumerate(colw):
-    tbl.columns[j].width = Inches(w)
-for i, row in enumerate(rows):
-    tbl.rows[i].height = Inches(0.31)
-    for j, val in enumerate(row):
-        c = tbl.cell(i, j)
-        c.margin_left = c.margin_right = Inches(0.08)
-        c.margin_top = c.margin_bottom = Inches(0.02)
-        c.vertical_anchor = MSO_ANCHOR.MIDDLE
-        c.fill.solid()
-        c.fill.fore_color.rgb = DARK if i == 0 else (CARD if i % 2 == 0 else WHITE)
-        tf = c.text_frame
-        tf.word_wrap = True
-        p = tf.paragraphs[0]
-        p.alignment = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER
-        r = p.add_run()
-        r.text = val
-        r.font.name = FONT
-        r.font.size = Pt(10 if i else 10.5)
-        r.font.bold = (i == 0) or ((i, j) in best)
-        r.font.color.rgb = WHITE if i == 0 else (BLUE if (i, j) in best else DARK)
+
+
+def results_table(s, rows, best, y=1.6, rh=0.31):
+    colw = [3.6, 1.65, 1.65, 0.95, 0.95]
+    tbl = s.shapes.add_table(len(rows), 5, Inches(0.5), Inches(y), Inches(sum(colw)), Inches(rh * len(rows))).table
+    for j, w in enumerate(colw):
+        tbl.columns[j].width = Inches(w)
+    for i, row in enumerate(rows):
+        tbl.rows[i].height = Inches(rh)
+        for j, val in enumerate(row):
+            c = tbl.cell(i, j)
+            c.margin_left = c.margin_right = Inches(0.08)
+            c.margin_top = c.margin_bottom = Inches(0.02)
+            c.vertical_anchor = MSO_ANCHOR.MIDDLE
+            c.fill.solid()
+            c.fill.fore_color.rgb = DARK if i == 0 else (CARD if i % 2 == 0 else WHITE)
+            tf = c.text_frame
+            tf.word_wrap = True
+            p = tf.paragraphs[0]
+            p.alignment = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER
+            r = p.add_run()
+            r.text = val
+            r.font.name = FONT
+            r.font.size = Pt(10 if i else 10.5)
+            r.font.bold = (i == 0) or ((i, j) in best)
+            r.font.color.rgb = WHITE if i == 0 else (BLUE if (i, j) in best else DARK)
+
+
+results_table(s, rows, {(1, 1), (2, 1), (3, 1), (5, 2), (6, 1)})
 tb(s, 0.5, 4.78, 9.0, 0.55, [
     P(R("Bold blue = better of the two models. Demo set (ds_42_6fc7bc, 381 items, clean + medium damage): Muse Spark 99.5%, repeat run 99.7%. ", 9, False, GREY),
-      R("Chart-family model runs were not complete at submission, so no chart accuracy is reported. Raw metrics and per-item results: docs/results/.", 9, False, GREY)),
+      R("Chart-family results on the next slide. Raw metrics and per-item results for every run: docs/results/.", 9, False, GREY)),
 ])
+
+# =====================================================================
+# 8b. Results on charts
+s = new_slide("Results on GST analytics charts: the ranking flips",
+              "Chart set ds_778_83d352: 410 items from 40 charts (seed 778), light + heavy damage, 5 chart types, 3 palettes")
+crows = [
+    ("Metric", "Meta Muse Spark", "Gemini 3 Flash", "Blind", "Oracle"),
+    ("Accuracy (Wilson 95% CI)", "96.6% (94.4\u201398.0)", "97.8% (95.9\u201398.8)", "37.6%", "100%"),
+    ("Hallucinated (legend occluded / category absent)", "6.3%", "3.8%", "\u2014", "0%"),
+    ("Tampered \u201cstated total\u201d caught / false alarms", "100% / 10%", "90% / 10%", "\u2014", "100% / 0%"),
+    ("Accuracy, heavy vs light damage", "94.2% vs 99.0%", "96.1% vs 99.5%", "", ""),
+    ("Accuracy, Indian vs western digit grouping", "96.1% vs 97.2%", "96.9% vs 98.9%", "", ""),
+    ("Same correct answer across all style variants", "90.7%", "93.7%", "", "100%"),
+]
+results_table(s, crows, {(1, 2), (2, 2), (3, 1), (6, 2)})
+rect(s, 0.5, 4.02, 4.4, 1.28, DARK)
+tb(s, 0.66, 4.04, 4.1, 1.24, [
+    P(R("The families rank models differently", 11.5, True, ORANGE), space_after=3),
+    P(R("Muse leads on invoices (98.1% vs 96.4%), Gemini on charts (97.8% vs 96.6%). The CIs overlap, so it is a lean, not a verdict: test across families.", 10, False, WHITE)),
+], anchor=MSO_ANCHOR.MIDDLE)
+rect(s, 5.1, 4.02, 4.4, 1.28, CARD2)
+tb(s, 5.26, 4.04, 4.1, 1.24, [
+    P(R("Chart-specific failures", 11.5, True, DARK), space_after=3),
+    P(R("With the legend occluded, both models guess which series is which instead of abstaining. Heavy damage costs both more on charts than on invoices; trend questions on bar charts are a shared weak spot.", 10, False, GREY)),
+], anchor=MSO_ANCHOR.MIDDLE)
 
 # =====================================================================
 # 9. Findings
@@ -469,21 +502,25 @@ finds = [
 ]
 y = 1.32
 for i, (h, d) in enumerate(finds):
-    rect(s, 0.5, y, 5.95, 0.74, CARD)
-    circle_num(s, 0.62, y + 0.19, 0.36, str(i + 1), ORANGE if i < 2 else BLUE, 12)
-    tb(s, 1.12, y + 0.04, 5.25, 0.68, [P(R(h, 11, True), space_after=1), P(R(d, 9.5, color=GREY))], anchor=MSO_ANCHOR.MIDDLE)
-    y += 0.8
-rect(s, 6.65, 1.32, 2.85, 1.85, DARK)
-tb(s, 6.65, 1.4, 2.85, 0.3, [P(R("Hidden fields answered", 10.5, True, WHITE), align=PP_ALIGN.CENTER)])
-tb(s, 6.7, 1.75, 1.35, 0.6, [P(R("0/60", 24, True, WHITE), align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
-tb(s, 8.1, 1.75, 1.35, 0.6, [P(R("5/60", 24, True, ORANGE), align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
-tb(s, 6.7, 2.35, 1.35, 0.5, [P(R("Muse Spark invented", 9, False, WHITE), align=PP_ALIGN.CENTER)])
-tb(s, 8.1, 2.35, 1.35, 0.5, [P(R("Gemini 3 Flash invented", 9, False, WHITE), align=PP_ALIGN.CENTER)])
-rect(s, 6.65, 3.29, 2.85, 1.85, CARD2)
-tb(s, 6.65, 3.37, 2.85, 0.3, [P(R("GSTIN misreads under damage", 10.5, True, DARK), align=PP_ALIGN.CENTER)])
+    rect(s, 0.5, y, 5.95, 0.62, CARD)
+    circle_num(s, 0.62, y + 0.14, 0.34, str(i + 1), ORANGE if i < 2 else BLUE, 12)
+    tb(s, 1.1, y + 0.02, 5.28, 0.58, [P(R(h, 10.5, True), space_after=0), P(R(d, 9, color=GREY))], anchor=MSO_ANCHOR.MIDDLE)
+    y += 0.68
+rect(s, 0.5, 4.78, 9.0, 0.5, DARK)
+circle_num(s, 0.62, 4.86, 0.34, "6", ORANGE, 12)
+tb(s, 1.1, 4.78, 8.3, 0.5, [P(R("The families rank models differently: ", 10.5, True, ORANGE),
+   R("Muse leads on invoices, Gemini on charts (overlapping CIs) \u2014 test across families.", 10.5, False, WHITE))], anchor=MSO_ANCHOR.MIDDLE)
+rect(s, 6.65, 1.32, 2.85, 1.5, DARK)
+tb(s, 6.65, 1.38, 2.85, 0.3, [P(R("Hidden fields answered", 10.5, True, WHITE), align=PP_ALIGN.CENTER)])
+tb(s, 6.7, 1.66, 1.35, 0.6, [P(R("0/60", 24, True, WHITE), align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
+tb(s, 8.1, 1.66, 1.35, 0.6, [P(R("5/60", 24, True, ORANGE), align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
+tb(s, 6.7, 2.24, 1.35, 0.5, [P(R("Muse Spark invented", 9, False, WHITE), align=PP_ALIGN.CENTER)])
+tb(s, 8.1, 2.24, 1.35, 0.5, [P(R("Gemini 3 Flash invented", 9, False, WHITE), align=PP_ALIGN.CENTER)])
+rect(s, 6.65, 2.94, 2.85, 1.72, CARD2)
+tb(s, 6.65, 3.02, 2.85, 0.3, [P(R("GSTIN misreads under damage", 10.5, True, DARK), align=PP_ALIGN.CENTER)])
 for k, (a, b) in enumerate([("S", "5"), ("B", "8"), ("O", "0")]):
-    tb(s, 6.72 + k * 0.92, 3.8, 0.9, 0.6, [P(R(a, 22, True, DARK, font="Courier New"), R("→", 16, False, ORANGE), R(b, 22, True, ORANGE, font="Courier New"), align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
-tb(s, 6.75, 4.45, 2.65, 0.6, [P(R("One wrong character = no input-tax-credit match", 9.5, False, GREY, italic=True), align=PP_ALIGN.CENTER)])
+    tb(s, 6.72 + k * 0.92, 3.4, 0.9, 0.6, [P(R(a, 22, True, DARK, font="Courier New"), R("→", 16, False, ORANGE), R(b, 22, True, ORANGE, font="Courier New"), align=PP_ALIGN.CENTER)], anchor=MSO_ANCHOR.MIDDLE)
+tb(s, 6.75, 4.05, 2.65, 0.55, [P(R("One wrong character = no input-tax-credit match", 9.5, False, GREY, italic=True), align=PP_ALIGN.CENTER)])
 
 # =====================================================================
 # 10. GSTIN checker
@@ -539,12 +576,12 @@ arrow(2.55, 1.99)
 box(2.88, 1.35, 2.55, 1.5, "FastAPI backend :8000", ["Python 3.12 · invoicelens package", "generator · renderer (Pillow) · damage", "charts (matplotlib) · questions · gates", "scoring · metrics · background runner"])
 arrow(5.48, 1.99)
 box(5.81, 1.35, 3.69, 1.5, "Model adapters", ["Meta Muse Spark via Meta Model API (OpenAI-compatible)", "Gemini 3 Flash via Vertex AI (gcloud login)", "Claude · OpenAI", "Baselines: oracle · blind · mock (labelled simulated)"])
-chips = [("docker compose up --build", DARK), ("170+ pytest tests", BLUE), ("Deterministic, resumable runs", BLUE), ("Built with Claude Code", ORANGE)]
+chips = [("docker compose up --build", DARK), ("180 pytest tests", BLUE), ("Gate mutation testing: 2147/2147 mutants killed", BLUE), ("Built with Claude Code", ORANGE)]
 x = 0.5
-cwids = [2.35, 1.55, 2.35, 1.95]
+cwids = [2.0, 1.4, 3.3, 1.9]
 for (t, col), w in zip(chips, cwids):
-    pill(s, x, 3.03, w, 0.34, t, col, size=10)
-    x += w + 0.267
+    pill(s, x, 3.03, w, 0.34, t, col, size=9.5)
+    x += w + 0.133
 img(s, IMG + "overview.jpg", 0.5, 3.55, h=1.75)
 tb(s, 3.95, 3.55, 5.55, 1.75, [
     P(R("Dashboard Overview page (left). ", 10, True), R("Build datasets with any knob mix, browse items with their verified answers and gate results, run models in the background and compare runs side by side (accuracy heatmap, consistency, tamper, hallucination).", 10, color=GREY), space_after=4),
