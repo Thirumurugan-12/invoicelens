@@ -176,6 +176,8 @@ def create_stripe_invoice(client, inv: dict, rates: TaxRateCache) -> dict:
     buyer, seller = inv["buyer"], inv["seller"]
     cust_params = {
         "name": buyer["name"], "metadata": meta,
+        # send_invoice needs an email; example.com is reserved (RFC 2606) and invoices are never sent
+        "email": f"ap+{inv['invoice_id'].lower()}@example.com",
         "address": {"line1": buyer["address"][:200], "country": "IN", "state": buyer["state"]},
         "tax_id_data": [{"type": "in_gst", "value": buyer["gstin"]}],
     }

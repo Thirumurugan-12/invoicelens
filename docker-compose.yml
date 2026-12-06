@@ -4,9 +4,9 @@ services:
     environment:
       DATA_DIR: /data
       # Optional live models / Stripe test mode. Set these in a local .env file (never commit it).
-      MODEL_API_KEY: ${MODEL_API_KEY:-}
-      MUSE_MODEL: ${MUSE_MODEL:-muse-spark-1.1}
-      MUSE_BASE_URL: ${MUSE_BASE_URL:-https://api.meta.ai/v1}
+      MODEL_API_KEY: ${MODEL_API_KEY:-${META_MODEL_API_KEY:-}}
+      MUSE_MODEL: ${MUSE_MODEL:-${META_MODEL:-muse-spark-1.1}}
+      MUSE_BASE_URL: ${MUSE_BASE_URL:-${META_MODEL_BASE_URL:-https://api.meta.ai/v1}}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

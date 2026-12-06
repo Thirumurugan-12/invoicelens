@@ -1,23 +1,23 @@
 {
   "dataset_id": "ds_2026_c327b2",
-  "n_candidates": 288,
-  "n_passed": 288,
+  "n_candidates": 294,
+  "n_passed": 294,
   "n_rejected": 0,
   "gates": {
     "dual_calc": {
-      "passed": 288,
+      "passed": 294,
       "failed": 0
     },
     "gstin": {
-      "passed": 288,
+      "passed": 294,
       "failed": 0
     },
     "visible": {
-      "passed": 288,
+      "passed": 294,
       "failed": 0
     },
     "unique": {
-      "passed": 288,
+      "passed": 294,
       "failed": 0
     }
   },
@@ -27,26 +27,20 @@
     "per_template": {
       "q_abstain_eway": {
         "tier": "abstain",
-        "n_groups": 2,
-        "majority_answer": "<ABSTAIN>",
-        "baseline_acc": 1.0,
-        "exempt": true,
-        "flagged": false
-      },
-      "q_abstain_irn": {
-        "tier": "abstain",
         "n_groups": 1,
         "majority_answer": "<ABSTAIN>",
         "baseline_acc": 1.0,
         "exempt": true,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_abstain_occluded": {
         "tier": "abstain",
-        "n_groups": 8,
+        "n_groups": 10,
         "majority_answer": "<ABSTAIN>",
         "baseline_acc": 1.0,
         "exempt": true,
+        "insufficient_n": false,
         "flagged": false
       },
       "q_abstain_po": {
@@ -55,6 +49,7 @@
         "majority_answer": "<ABSTAIN>",
         "baseline_acc": 1.0,
         "exempt": true,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_buyer_gstin": {
@@ -63,6 +58,7 @@
         "majority_answer": "07ziucg6571p8z6",
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_buyer_name": {
@@ -71,7 +67,8 @@
         "majority_answer": "iyer hospitality pvt ltd",
         "baseline_acc": 0.6667,
         "exempt": false,
-        "flagged": true
+        "insufficient_n": true,
+        "flagged": false
       },
       "q_date": {
         "tier": "extract",
@@ -79,6 +76,7 @@
         "majority_answer": "24-07-2026",
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_grand_total": {
@@ -87,6 +85,7 @@
         "majority_answer": 35190.0,
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_gst_rate_of_item": {
@@ -95,7 +94,8 @@
         "majority_answer": 18.0,
         "baseline_acc": 0.6667,
         "exempt": false,
-        "flagged": true
+        "insufficient_n": true,
+        "flagged": false
       },
       "q_hsn_of_line": {
         "tier": "lookup",
@@ -103,6 +103,7 @@
         "majority_answer": "6109",
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_intra_state": {
@@ -111,7 +112,8 @@
         "majority_answer": false,
         "baseline_acc": 0.6667,
         "exempt": false,
-        "flagged": true
+        "insufficient_n": true,
+        "flagged": false
       },
       "q_invoice_no": {
         "tier": "extract",
@@ -119,6 +121,7 @@
         "majority_answer": "so/26-27/1466",
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_most_expensive_line": {
@@ -127,6 +130,7 @@
         "majority_answer": "office chair",
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_n_items": {
@@ -135,6 +139,7 @@
         "majority_answer": 3.0,
         "baseline_acc": 0.4,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_place_of_supply": {
@@ -143,6 +148,16 @@
         "majority_answer": "32",
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
+        "flagged": false
+      },
+      "q_po_number": {
+        "tier": "extract",
+        "n_groups": 1,
+        "majority_answer": "po/2026/29955",
+        "baseline_acc": 1.0,
+        "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_qty_of_item": {
@@ -151,6 +166,7 @@
         "majority_answer": 5.0,
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_rate_of_item": {
@@ -159,6 +175,7 @@
         "majority_answer": 1644.0,
         "baseline_acc": 0.1667,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_seller_gstin": {
@@ -167,6 +184,7 @@
         "majority_answer": "33zonco1192q8z1",
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_tax_on_item": {
@@ -175,6 +193,7 @@
         "majority_answer": 11703.04,
         "baseline_acc": 0.2,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_taxable_excl_item": {
@@ -183,6 +202,7 @@
         "majority_answer": 68371.18,
         "baseline_acc": 0.2,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_total_tax": {
@@ -191,6 +211,16 @@
         "majority_answer": 59.78,
         "baseline_acc": 0.3333,
         "exempt": false,
+        "insufficient_n": true,
+        "flagged": false
+      },
+      "q_vehicle_no": {
+        "tier": "extract",
+        "n_groups": 1,
+        "majority_answer": "tn34zr6807",
+        "baseline_acc": 1.0,
+        "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_verify_gstin": {
@@ -199,6 +229,7 @@
         "majority_answer": false,
         "baseline_acc": 0.5,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_verify_tax_split": {
@@ -207,6 +238,7 @@
         "majority_answer": false,
         "baseline_acc": 0.5,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       },
       "q_verify_total": {
@@ -215,23 +247,65 @@
         "majority_answer": true,
         "baseline_acc": 0.5,
         "exempt": false,
+        "insufficient_n": true,
         "flagged": false
       }
     },
     "per_tier_mean": {
       "abstain": 1.0,
-      "extract": 0.375,
+      "extract": 0.5,
       "lookup": 0.375,
       "compute": 0.36,
       "verify": 0.5
     },
     "note": "abstain templates are exempt: their expected answer is always CANNOT_DETERMINE by design; occlusion-abstain questions reuse the exact wording of answerable extract questions, so a text-only model cannot tell them apart."
   },
-  "flagged_templates": [
-    "q_buyer_name",
-    "q_gst_rate_of_item",
-    "q_intra_state"
-  ],
+  "blind_text": {
+    "per_tier_acc": {
+      "abstain": 0.75,
+      "compute": 0.5833,
+      "extract": 0.2692,
+      "lookup": 0.7917,
+      "verify": 0.5
+    },
+    "abstain_pool": {
+      "n_items": 87,
+      "text_majority_acc": 0.4483,
+      "abstain_share": 0.4138,
+      "note": "Over all items whose question text is also used by an abstain item, a blind model that refuses on that wording is right only on this share; answering it is right on the rest only if it can guess the value without the image.",
+      "by_question_text": {
+        "What is the buyer's (recipient's) GSTIN? Answer with the 15-character GSTIN only.": {
+          "n_groups": 4,
+          "abstain_share": 0.25
+        },
+        "What is the buyer's purchase order (PO) number referenced on this invoice? Answer with the PO number only.": {
+          "n_groups": 2,
+          "abstain_share": 0.5
+        },
+        "What is the invoice date? Answer in DD-MM-YYYY format.": {
+          "n_groups": 5,
+          "abstain_share": 0.4
+        },
+        "What is the invoice number printed on this invoice? Answer with the invoice number exactly as printed.": {
+          "n_groups": 8,
+          "abstain_share": 0.625
+        },
+        "What is the name of the buyer (bill-to party)? Answer with the name only.": {
+          "n_groups": 4,
+          "abstain_share": 0.25
+        },
+        "What is the seller's (supplier's) GSTIN? Answer with the 15-character GSTIN only.": {
+          "n_groups": 4,
+          "abstain_share": 0.25
+        },
+        "What is the vehicle number for the dispatch / e-way bill of this consignment? Answer with the vehicle number only.": {
+          "n_groups": 2,
+          "abstain_share": 0.5
+        }
+      }
+    }
+  },
+  "flagged_templates": [],
   "verify_balance": {
     "per_template": {
       "q_verify_total": {

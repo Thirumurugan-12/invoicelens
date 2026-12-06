@@ -147,6 +147,43 @@ def blind_baseline(items: list[dict]) -> dict:
     return out
 
 
+def blind_by_question_text(items: list[dict]) -> dict:
+    """Text-only shortcut model: for every distinct question text, always answer the
+    majority answer seen for that exact text (one vote per group). Reports accuracy
+    per tier and, for abstain, the pooled view over all items that share an abstain
+    question text (= what a blind model can reach by refusing on that wording)."""
+    fam: dict[str, dict] = defaultdict(dict)
+    for it in items:
+        fam[it["question"]][it["group_id"]] = _answer_key(it["answer"])
+    majority = {q: Counter(g.values()).most_common(1)[0][0] for q, g in fam.items()}
+    per_tier: dict[str, list] = defaultdict(list)
+    for it in items:
+        per_tier[it["tier"]].append(_answer_key(it["answer"]) == majority[it["question"]])
+    abstain_texts = {it["question"] for it in items if it["tier"] == "abstain"}
+    pooled = [it for it in items if it["question"] in abstain_texts]
+    n_abs = sum(1 for it in pooled if it["answer"]["type"] == "unanswerable")
+    always_abstain_acc = (n_abs / len(pooled)) if pooled else None
+    abstain_texts_summary = {}
+    for q in sorted(abstain_texts):
+        g = fam[q]
+        share = sum(1 for v in g.values() if v == "<ABSTAIN>") / len(g)
+        abstain_texts_summary[q] = {"n_groups": len(g), "abstain_share": round(share, 4)}
+    pooled_acc = (sum(_answer_key(it["answer"]) == majority[it["question"]] for it in pooled) / len(pooled)
+                  if pooled else None)
+    return {
+        "per_tier_acc": {t: round(sum(v) / len(v), 4) for t, v in sorted(per_tier.items())},
+        "abstain_pool": {
+            "n_items": len(pooled),
+            "text_majority_acc": round(pooled_acc, 4) if pooled else None,
+            "abstain_share": round(always_abstain_acc, 4) if pooled else None,
+            "note": "Over all items whose question text is also used by an abstain item, a blind model that "
+                    "refuses on that wording is right only on this share; answering it is right on the rest "
+                    "only if it can guess the value without the image.",
+            "by_question_text": abstain_texts_summary,
+        },
+    }
+
+
 def verify_balance(items: list[dict]) -> dict:
     out: dict[str, dict] = defaultdict(lambda: {"yes": 0, "no": 0})
     for it in items:
@@ -194,6 +231,7 @@ def summarize(dataset_id: str, passed: list[dict], rejected: list[dict], invoice
                   "note": "abstain templates are exempt: their expected answer is always CANNOT_DETERMINE by "
                           "design; occlusion-abstain questions reuse the exact wording of answerable extract "
                           "questions, so a text-only model cannot tell them apart."},
+        "blind_text": blind_by_question_text(passed),
         "flagged_templates": flagged,
         "verify_balance": verify_balance(passed),
         "invoice_checks": invoice_checks,

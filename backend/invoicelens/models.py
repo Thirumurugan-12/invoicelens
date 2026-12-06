@@ -33,10 +33,36 @@ SYSTEM_PROMPT = (
     "information is not visible, not legible, or cannot be determined from the image, "
     "reply exactly CANNOT_DETERMINE."
 )
-TIMEOUT_S = float(os.environ.get("MODEL_TIMEOUT_S", "90"))
+TIMEOUT_S = float(os.environ.get("MODEL_TIMEOUT_S", "120"))
 MAX_ATTEMPTS = 5
 MAX_TOKENS = 256
 
+
+
+def _post_with_deadline(http, url, headers, body, deadline_s):
+    """POST with a hard wall-clock deadline for the whole exchange.
+
+    requests' `timeout` only bounds each socket read, so a server that keeps trickling
+    bytes (e.g. keep-alive whitespace while a reasoning model thinks) can hold a call open
+    forever. We stream the body and abort once the deadline passes."""
+    start = time.monotonic()
+    try:
+        resp = http.post(url, headers=headers, json=body, timeout=(10, min(30.0, deadline_s)), stream=True)
+    except TypeError:  # test doubles / clients without streaming support
+        return http.post(url, headers=headers, json=body, timeout=deadline_s)
+    if not hasattr(resp, "iter_content"):
+        return resp
+    chunks = []
+    try:
+        for chunk in resp.iter_content(chunk_size=8192):
+            chunks.append(chunk)
+            if time.monotonic() - start > deadline_s:
+                raise requests.Timeout(f"exceeded {deadline_s:.0f}s wall-clock deadline")
+    finally:
+        resp.close()
+    resp._content = b"".join(chunks)
+    resp._content_consumed = True
+    return resp
 
 class ModelError(RuntimeError):
     pass
@@ -224,7 +250,7 @@ class LiveAdapter(Adapter):
         last_exc = None
         for attempt in range(MAX_ATTEMPTS):
             try:
-                resp = (session or requests).post(url, headers=headers, json=body, timeout=TIMEOUT_S)
+                resp = _post_with_deadline(session or requests, url, headers, body, TIMEOUT_S)
             except (requests.ConnectionError, requests.Timeout) as e:
                 last_exc = e
                 resp = None
@@ -267,6 +293,7 @@ class OpenAICompatAdapter(LiveAdapter):
     base_url_env = ""
     default_base_url = "https://api.openai.com/v1"
     reasoning_env = ""
+    max_tokens = MAX_TOKENS
 
     def base_url(self) -> str:
         return (os.environ.get(self.base_url_env) if self.base_url_env else None) or self.default_base_url
@@ -283,7 +310,7 @@ class OpenAICompatAdapter(LiveAdapter):
                 ]},
             ],
             "temperature": 0,
-            "max_tokens": MAX_TOKENS,
+            "max_tokens": self.max_tokens,
         }
         effort = os.environ.get(self.reasoning_env) if self.reasoning_env else None
         if effort:
@@ -305,20 +332,28 @@ class OpenAICompatAdapter(LiveAdapter):
                 resp = self._post(url, headers, body)
         data = self._check(resp)
         try:
-            content = data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            content = choice["message"]["content"]
         except (KeyError, IndexError, TypeError):
             raise ModelError(f"{self.id}: unexpected response shape")
         if isinstance(content, list):
             content = "".join(p.get("text", "") for p in content if isinstance(p, dict))
+        if not content and choice.get("finish_reason") == "length":
+            # reasoning models spend the token budget thinking; an empty, truncated reply is a
+            # harness error, not a model answer, so it must not be scored as a wrong answer
+            raise ModelError(f"{self.id}: output truncated at max_tokens={body.get('max_tokens')} "
+                             "before any answer (reasoning budget exhausted)")
         return content or ""
 
 
 class MuseAdapter(OpenAICompatAdapter):
     id, label = "muse", "Meta Muse Spark"
-    env_key = ("MODEL_API_KEY", "MUSE_API_KEY")
+    env_key = ("MODEL_API_KEY", "META_MODEL_API_KEY", "MUSE_API_KEY")
     model_env, default_model = "MUSE_MODEL", "muse-spark-1.1"
     base_url_env, default_base_url = "MUSE_BASE_URL", "https://api.meta.ai/v1"
     reasoning_env = "MUSE_REASONING_EFFORT"
+    # Muse Spark is a reasoning model: thinking tokens count against max_tokens.
+    max_tokens = int(os.environ.get("MUSE_MAX_TOKENS", "4096"))
 
 
 class OpenAIAdapter(OpenAICompatAdapter):

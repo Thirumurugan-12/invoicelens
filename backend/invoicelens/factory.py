@@ -143,6 +143,52 @@ def _verify_assignments(invs: list[dict], seed: int) -> dict[int, list[str]]:
     return assign
 
 
+_RTO = {"07": "DL", "09": "UP", "06": "HR", "08": "RJ", "24": "GJ", "27": "MH", "29": "KA", "33": "TN",
+        "32": "KL", "36": "TS", "19": "WB", "23": "MP"}
+
+
+def _optional_value(field: str, inv: dict, rng: random.Random) -> str:
+    if field == "po_number":
+        return f"PO/{inv['date'][:4]}/{rng.randint(1000, 99999):05d}"
+    letters = "ABCDEFGHJKLMNPRSTUVWXYZ"
+    return (f"{_RTO.get(inv['seller']['state_code'], 'MH')}{rng.randint(1, 40):02d}"
+            f"{rng.choice(letters)}{rng.choice(letters)}{rng.randint(1000, 9999)}")
+
+
+def _abstain_assignments(invs: list[dict], seed: int, enabled: bool):
+    """>= 80 % of abstain items are occlusion-based (question text identical to an
+    answerable extract question). The rest ask for an optional field (PO number /
+    vehicle number) that is absent on that invoice; for every such item one *other*
+    invoice gets the field printed and the identical question asked as an answerable
+    extract item, so question text alone cannot reveal unanswerability.
+    Mutates invs (adds inv['po_number'] / inv['vehicle_no']). Returns
+    (abstain_spec_by_index, extra_answerable_templates_by_index)."""
+    abstain: dict[int, tuple] = {}
+    extra: dict[int, list[str]] = {}
+    if not enabled:
+        return abstain, extra
+    rng = random.Random(f"absent:{seed}")
+    n = len(invs)
+    for i in range(n):
+        if i % 5 == 4:
+            abstain[i] = ("nonexist", questions.NONEXIST_ABSTAIN[(i // 5) % len(questions.NONEXIST_ABSTAIN)])
+        else:
+            abstain[i] = ("occluded", None)
+    for i in sorted(abstain):
+        kind, tid = abstain[i]
+        if kind != "nonexist":
+            continue
+        field = questions.ABSENT_FIELD_OF[tid]
+        ans_tid = questions.OPTIONAL_FIELDS[field][0]
+        cands = [j for j in range(n) if j != i and not invs[j].get(field) and abstain[j] != ("nonexist", tid)]
+        if not cands:
+            continue
+        j = rng.choice(cands)
+        invs[j][field] = _optional_value(field, invs[j], rng)
+        extra.setdefault(j, []).append(ans_tid)
+    return abstain, extra
+
+
 def _balance_bool(plans: dict[int, list], invs: list[dict], tid: str, seed: int) -> None:
     """Drop surplus majority answers of a non-verify bool template so the blind
     baseline stays ~0.5; replace with another applicable template of the same tier."""
@@ -209,10 +255,13 @@ def _build_into(cfg: dict, ds_dir: str, dataset_id: str) -> dict:
     invs = [generator.generate_invoice(s["seed"], n_items=s["n_items"], regime=cfg["regime"],
                                        anomaly=s["anomaly"]) for s in specs]
     verify = _verify_assignments(invs, seed)
+    abstain, extra = _abstain_assignments(invs, seed, counts.get("abstain", 0) > 0)
     plans: dict[int, list] = {}
     for i, inv in enumerate(invs):
         prng = random.Random(f"plan:{seed}:{inv['invoice_id']}")
-        plans[i] = questions.plan_for_invoice(inv, prng, counts=counts, verify=verify[i], offset=i)
+        plans[i] = questions.plan_for_invoice(inv, prng, counts=counts, verify=verify[i], offset=i,
+                                              abstain=abstain.get(i))
+        plans[i] += [(tid, {}) for tid in extra.get(i, [])]
     _balance_bool(plans, invs, "q_intra_state", seed)
 
     invoice_checks = {"n": len(invs), "dual_calc_ok": 0, "failures": []}
@@ -267,8 +316,7 @@ def _build_into(cfg: dict, ds_dir: str, dataset_id: str) -> dict:
     if invs:
         inv = invs[0]
         v = _variants(cfg, random.Random(f"variants:{seed}:{inv['invoice_id']}"), 0)[0]
-        img, boxes, dseed = _render_variant(generator.generate_invoice(
-            specs[0]["seed"], n_items=specs[0]["n_items"], regime=cfg["regime"], anomaly=specs[0]["anomaly"]), v, seed)
+        img, boxes, dseed = _render_variant(json.loads(json.dumps(inv)), v, seed)
         dimg, _ = perturb.apply_damage(img, boxes, v["damage"], random.Random(dseed))
         rel = f"images/{inv['invoice_id']}-{questions.variant_key(v)}.png"
         spot = {"kind": "spot_rerender", "image": rel, "identical": _sha(_png_bytes(dimg)) == image_hashes.get(rel)}

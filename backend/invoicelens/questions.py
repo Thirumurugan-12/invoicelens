@@ -182,11 +182,11 @@ _reg(Template(
     lambda inv, p: ci.answer_line_field(inv, {**p, "field": "hsn"}), description="HSN of line N"))
 _reg(Template(
     "q_gst_rate_of_item", "lookup", _pick_item,
-    lambda inv, p: f"What GST rate applies to \"{_desc(inv, p)}\"? Answer with the percentage number only.",
+    lambda inv, p: f"What GST rate (%) is charged on line item {p['idx'] + 1} (counting rows from the top of the item list)? Answer with the percentage number only.",
     lambda inv, p, nf: ans_num(inv["printed_items"][p["idx"]]["gst_rate"], f"{inv['printed_items'][p['idx']]['gst_rate']}%"),
-    lambda inv, p: [f"items.{p['idx']}.description", f"items.{p['idx']}.gst_rate"],
+    lambda inv, p: [f"items.{p['idx']}.gst_rate"],
     lambda inv, p: ci.answer_line_field(inv, {**p, "field": "gst_rate"}),
-    unique=_unique_desc, description="GST rate of item X"))
+    description="GST rate of line N (by position, so the item name cannot leak the slab)"))
 _reg(Template(
     "q_qty_of_item", "lookup", _pick_item,
     lambda inv, p: f"What quantity of \"{_desc(inv, p)}\" is billed? Answer with the number only.",
